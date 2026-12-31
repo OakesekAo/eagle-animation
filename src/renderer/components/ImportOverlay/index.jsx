@@ -80,7 +80,23 @@ const ImportOverlay = ({ t, onPictureAdd }) => {
     };
   }, [handleFiles]);
 
-  if (!isDragging && !isImporting) return null;
+  if (!isDragging && !isImporting)
+    return (
+      <label style={{ position: 'fixed', right: 12, top: 68, zIndex: 20, padding: 9, borderRadius: 6, background: '#24334f', color: 'white', cursor: 'pointer' }}>
+        Import images
+        <input
+          aria-label="Import images"
+          type="file"
+          multiple
+          accept={SUPPORTED_TYPES.join(',')}
+          style={{ display: 'none' }}
+          onChange={(event) => {
+            handleFiles(event.target.files);
+            event.target.value = '';
+          }}
+        />
+      </label>
+    );
 
   if (isImporting) {
     return (

@@ -3,6 +3,7 @@ import ControlBar from '@components/ControlBar';
 import DesktopNavigation from '@components/DesktopNavigation';
 import ImportOverlay from '@components/ImportOverlay';
 import KeyboardHandler from '@components/KeyboardHandler';
+import LabEffects from '@components/LabEffects';
 import LimitWarning from '@components/LimitWarning';
 import LoadingPage from '@components/LoadingPage';
 import MaskingWindow from '@components/MaskingWindow';
@@ -17,7 +18,7 @@ import Timeline from '@components/Timeline';
 import ToolsWindow from '@components/ToolsWindow';
 import Tour from '@components/Tour';
 import Window from '@components/Window';
-import { DEFAULT_FPS, MAX_FRAME_DUPLICATION } from '@config-web';
+import { DEFAULT_FPS, DEVICE, MAX_FRAME_DUPLICATION } from '@config-web';
 import { parseRatio } from '@core/ratio';
 import useAppCapabilities from '@hooks/useAppCapabilities';
 import useCamera from '@hooks/useCamera';
@@ -622,7 +623,10 @@ const Animator = ({ t }) => {
   // Actions
   const primaryActions = [{ title: t('Back'), icon: faArrowLeft, onClick: handleAction.bind(null, 'BACK') }];
 
-  const secondaryActions = canExport ? [{ title: t('Export'), icon: faBoxArrowDown, onClick: handleAction.bind(null, 'EXPORT') }] : [];
+  const secondaryActions = [
+    ...(DEVICE === 'WEB' ? [{ title: 'Effects & project files', icon: faImage, onClick: () => setActiveWindow('lab-effects') }] : []),
+    ...(canExport ? [{ title: t('Export'), icon: faBoxArrowDown, onClick: handleAction.bind(null, 'EXPORT') }] : []),
+  ];
 
   const mobileActionsTop = [
     {
@@ -762,9 +766,37 @@ const Animator = ({ t }) => {
         </div>
       </PageLayout>
       {activeWindow === null && !isPlaying && <ImportOverlay onPictureAdd={handleImportPicture} />}
+      {DEVICE === 'WEB' && activeWindow === null && !isPlaying && (
+        <button
+          type="button"
+          style={{ position: 'fixed', left: 12, top: 68, zIndex: 20, padding: 9, borderRadius: 6, border: 0, background: '#24334f', color: 'white', cursor: 'pointer' }}
+          onClick={() => setActiveWindow('lab-effects')}
+        >
+          Effects & project files
+        </button>
+      )}
       {activeWindow === null && <KeyboardHandler onAction={handleAction} />}
       {!isPlaying && (
         <>
+          <Window isOpened={activeWindow === 'lab-effects'} onClose={() => setActiveWindow(null)} isFullScreen={true}>
+            {activeWindow === 'lab-effects' && (
+              <LabEffects
+                id={id}
+                track={track}
+                project={project}
+                currentFrame={currentFrame}
+                actions={projectActions}
+                onClose={() => {
+                  setActiveWindow(null);
+                  setTimeout(() => playerRef.current.showFrame(currentFrameId), 0);
+                }}
+                onRestored={(restoredId) => {
+                  setActiveWindow(null);
+                  navigate(`/animator/${restoredId}/0`);
+                }}
+              />
+            )}
+          </Window>
           <Window isOpened={activeWindow === 'camera'} onClose={() => setActiveWindow(null)}>
             <CameraSettingsWindow
               cameraCapabilities={currentCameraCapabilities}

@@ -1,6 +1,7 @@
 import DesktopNavigation from '@components/DesktopNavigation';
 import HomeStats from '@components/HomeStats';
 import HomeToolbar from '@components/HomeToolbar';
+import ImageProjectImport from '@components/ImageProjectImport';
 import MobileNavigation from '@components/MobileNavigation';
 import NewProjectCard from '@components/NewProjectCard';
 import PageContent from '@components/PageContent';
@@ -9,6 +10,7 @@ import ProjectCard from '@components/ProjectCard';
 import Tour from '@components/Tour';
 import UpdateBanner from '@components/UpdateBanner';
 import VersionTagOverlay from '@components/VersionTagOverlay';
+import { DEVICE } from '@config-web';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import useAppCapabilities from '@hooks/useAppCapabilities';
 import useDiscordActivity from '@hooks/useDiscordActivity';
@@ -157,6 +159,7 @@ const HomeView = ({ t }) => {
                 <HomeStats projectsCount={stats.projectsCount} photosCount={stats.photosCount} durationSeconds={stats.durationSeconds} favoritesCount={stats.favoritesCount} />
                 <HomeToolbar search={search} onSearchChange={setSearch} sort={sort} onSortChange={setSort} favoritesOnly={favoritesOnly} onToggleFavorites={setFavoritesOnly} />
               </div>
+              {DEVICE === 'WEB' && <ImageProjectImport onCreated={(id) => navigate(`/animator/${id}/0`)} />}
               {(visibleProjects.length > 0 || !isFiltering) && (
                 <div className={style.grid}>
                   {!isFiltering && <NewProjectCard onClick={handleCreateProject} />}

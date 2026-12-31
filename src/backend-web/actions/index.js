@@ -197,10 +197,10 @@ export const Actions = {
     }
     return capabilities;
   },
-  EXPORT_SELECT_PATH: async (evt, { compress_as_zip = false }) => {
+  EXPORT_SELECT_PATH: async (evt, { compress_as_zip = false, type = 'FOLDER' }) => {
     currentDirectory = null;
 
-    if (!compress_as_zip) {
+    if (!compress_as_zip && type === 'FOLDER') {
       try {
         if ('showDirectoryPicker' in self) {
           const dirHandle = await window.showDirectoryPicker();

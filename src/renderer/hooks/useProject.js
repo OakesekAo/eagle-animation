@@ -368,6 +368,19 @@ function useProject(options) {
   );
 
   // Action Undo
+  const actionApplyLabFrames = useCallback((trackId, replacements, settings) => {
+    setProjectData((oldData) => {
+      const next = structuredClone(oldData);
+      const scene = next.project.scenes[Number(trackId)];
+      scene.labEffects = settings;
+      scene.pictures = scene.pictures.map((picture) => {
+        const item = replacements.find((replacement) => replacement.id === picture.id);
+        return item ? { ...picture, filename: item.saved.filename, link: item.saved.link, metaLink: item.saved.metaLink, labOriginal: item.original, labMask: item.mask } : picture;
+      });
+      return next;
+    });
+  }, []);
+
   const actionUndo = useCallback(() => {
     const prev = historyUndo();
     if (prev) setProjectData(structuredClone(prev));
@@ -384,6 +397,7 @@ function useProject(options) {
     canUndo,
     canRedo,
     actions: {
+      applyLabFrames: actionApplyLabFrames,
       changeFPS: actionChangeFPS,
       changeRatio: actionChangeRatio,
       applyHiddenFrameStatus: actionApplyHiddenFrameStatus,

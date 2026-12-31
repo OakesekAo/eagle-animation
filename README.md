@@ -1,5 +1,9 @@
 # Eagle Animation
 
+This fork's integrated editor direction and upstream workflow are documented in
+[household/README.md](household/README.md), with planned layers, assets, effects
+and audio in [the roadmap](household/ROADMAP.md).
+
 [![Official Website](docs/tags/website.svg)](https://eagle-animation.com/) [![Web App](docs/tags/webapp.svg)](https://app.eagle-animation.com/)
 [![Discord](docs/tags/discord.svg)](https://discord.gg/S9R6bXeU7m) [![Brickfilms.com](docs/tags/brickfilms.svg)](https://brickfilms.com/)
 
