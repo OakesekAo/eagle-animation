@@ -32,5 +32,9 @@ one composition. Scene objects continue onto imported and captured frames.
 Frame overrides replace an entire object until reset; duplicates receive local,
 independent copies. Explicit shared-default edits change the definition; ordinary
 edits, deletion or Frame conversion affect the current frame. Direct canvas
-handles, text and the asset shelf remain later increments. Soundtrack currently means one imported timed clip per scene.
+handles offer selection, drag, opposite-corner resize and rotation in Arrange
+mode, with visible alignment guides and precise numeric alternatives. Paint mode
+edits only the frame mask. Each completed gesture is one composition undo step;
+Escape and pointer cancellation restore its starting state. Text and the asset
+shelf remain later increments. Soundtrack currently means one imported timed clip per scene.
 See the integrated editor spec and ADR-0001 for the approved direction.

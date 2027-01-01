@@ -40,6 +40,22 @@ Feature: Portable household movie editing
     And a missing visible image blocks Apply with a recoverable named warning
     And older foreground objects retain their appearance when upgraded
 
+  @controls
+  Scenario: Direct object manipulation stays precise, undoable and portable
+    Given an image layer with an existing rotation on a nonsquare frame
+    When I select, drag, resize and rotate it with mouse or browser touch gestures
+    Then visible handles remain at least 28 screen pixels wide on a phone viewport
+    And full-frame, edge, oversized, tiny and narrow objects keep distinct targets inside the preview
+    And numeric fields provide precise alternatives to pointer gestures
+    And alignment guides show centre and edge snapping without entering output pixels
+    And a gesture creates one undo entry while a click preserves redo
+    And Escape or touch cancellation restores the prior transform
+    And locked objects cannot be transformed
+    And Arrange preserves the mask edited explicitly in Paint mode
+    And resetting a frame override then dragging retains the new override after Apply
+    And duplicates, timeline undo, reload, ZIP and shared restoration retain editable transforms
+    And exported PNG equals preview pixels and decoded movie pixels agree
+
   @audio
   Scenario: Bad audio does not destroy a valid soundtrack
     Given a saved valid soundtrack

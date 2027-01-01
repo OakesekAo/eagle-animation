@@ -2,10 +2,15 @@ import { loadImage } from '@core/labEffects';
 import { imageLayers } from '@core/labLayers';
 import { useState } from 'react';
 
+import NumericValue from './NumericValue';
+import ObjectControls from './ObjectControls';
+
 import * as style from './style.module.css';
 
-export default function Layers({ composition, source, change, busy, run, readFile, frames, frameId, scopedLayers }) {
+export default function Layers({ composition, source, change, busy, run, readFile, frames, frameId, scopedLayers, children }) {
   const [selected, select] = useState(null);
+  const [arrange, setArrange] = useState(false);
+  const [snap, setSnap] = useState(true);
   const [history, setHistory] = useState({ past: [], future: [] });
   const layers = imageLayers(composition);
   const layer = layers.find((item) => item.id === selected);
@@ -56,6 +61,7 @@ export default function Layers({ composition, source, change, busy, run, readFil
       },
     ]);
     select(id);
+    setArrange(true);
   };
   return (
     <section aria-label="Image layers">
@@ -97,7 +103,14 @@ export default function Layers({ composition, source, change, busy, run, readFil
               .reverse()
               .map((item) => (
                 <li key={item.id}>
-                  <button aria-label={`Select ${item.name}`} aria-pressed={selected === item.id} onClick={() => select(item.id)}>
+                  <button
+                    aria-label={`Select ${item.name}`}
+                    aria-pressed={selected === item.id}
+                    onClick={() => {
+                      select(item.id);
+                      setArrange(true);
+                    }}
+                  >
                     {item.name} · {position} · {item.visible === false ? 'hidden' : 'visible'} · {item.locked ? 'locked' : 'unlocked'}
                   </button>
                 </li>
@@ -229,12 +242,22 @@ export default function Layers({ composition, source, change, busy, run, readFil
               <input
                 aria-label={`Layer ${label.toLowerCase()}`}
                 type="range"
-                min={min}
-                max={max}
+                min={Math.min(min, layer[key])}
+                max={Math.max(max, layer[key])}
                 step={step}
                 value={layer[key]}
                 disabled={busy || layer.locked}
                 onChange={(event) => edit(key, Number(event.target.value))}
+              />
+              <NumericValue
+                key={`${selected}-${key}`}
+                label={`Layer ${label.toLowerCase()} value`}
+                min={key === 'x' || key === 'y' ? undefined : min}
+                max={key === 'x' || key === 'y' ? undefined : max}
+                step={step}
+                value={layer[key]}
+                disabled={busy || layer.locked}
+                onCommit={(value) => edit(key, value)}
               />
             </label>
           ))}
@@ -248,6 +271,37 @@ export default function Layers({ composition, source, change, busy, run, readFil
           </label>
         </div>
       )}
+      <div className={style.controls}>
+        <button aria-pressed={arrange} onClick={() => setArrange(true)}>
+          Arrange objects
+        </button>
+        <button aria-pressed={!arrange} onClick={() => setArrange(false)}>
+          Paint manual mask
+        </button>
+        <label>
+          <input aria-label="Snap to guides" type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} />
+          Snap to guides
+        </label>
+      </div>
+      <p>
+        Arrange: drag an object, drag a corner to resize, or use the round rotation handle. Snapping aligns centres and edges within 6 screen pixels; rotation snaps near 15° steps. Escape cancels a
+        gesture. Paint mode edits only the frame mask. Numeric fields give precise alternatives.
+      </p>
+      <div className={style.previewContainer}>
+        {children}
+        {arrange && (
+          <ObjectControls
+            source={source}
+            composition={composition}
+            selected={selected}
+            select={select}
+            change={change}
+            busy={busy}
+            snap={snap}
+            commit={(previous) => setHistory((old) => ({ past: [...old.past, previous], future: [] }))}
+          />
+        )}
+      </div>
     </section>
   );
 }

@@ -12,6 +12,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 SUITES = {
+    "controls": ("household/test-layer-controls.py", "EAGLE_CONTROLS_URL", "EAGLE_CONTROLS_ARTIFACTS"),
     "scopes": ("household/test-layer-scopes.py", "EAGLE_SCOPES_URL", "EAGLE_SCOPES_ARTIFACTS"),
     "background": ("household/test-background-placement.py", "EAGLE_PLACEMENT_URL", "EAGLE_PLACEMENT_ARTIFACTS"),
     "foreground": ("household/test-foreground-object.py", "EAGLE_FOREGROUND_URL", "EAGLE_FOREGROUND_ARTIFACTS"),
