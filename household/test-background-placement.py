@@ -167,7 +167,7 @@ with tempfile.TemporaryDirectory(prefix="eagle-placement-") as temporary, sync_p
     start_project(mp, [])
     open_effects(mp)
     mp.get_by_role("button", name="Browse shared projects", exact=True).click()
-    mp.locator("button").filter(has_text=" · ").last.click()
+    mp.locator("button").filter(has_text=" · ").first.click()
     expect(mp.get_by_role("button", name="Effects & project files", exact=True)).to_be_visible()
     mobile_canvas = open_effects(mp)
     expect(mp.get_by_label("Background sizing", exact=True)).to_have_value("fit")

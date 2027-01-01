@@ -148,3 +148,25 @@ Use `EAGLE_FOREGROUND_URL`, `EAGLE_FOREGROUND_ARTIFACTS` and `EAGLE_FFMPEG` to
 configure the URL, evidence output and ffmpeg executable. The suite verifies
 editor pixels, transforms, duplicate independence, undo/redo, byte-preserving
 archives/shared snapshots, mobile layout, PNG export and decoded movie pixels.
+
+## Release behavior checks
+
+The agreed public boundaries are the editor UI, exported media and portable
+project restoration. [Given/When/Then scenarios](../scripts/acceptance/release.feature)
+describe the behavior exercised by the browser suites. No additional BDD
+framework is required. Run the combined release gate after a production build:
+
+```sh
+npm run build:web
+python household/test-server.py
+python scripts/acceptance/release.py
+```
+
+The runner creates a separate companion server and disposable snapshot store for
+each suite, retaining logs, archives and decoded exports in `.tmp-release-results`.
+It covers background placement, foreground transforms, native browser audio,
+forced WASM audio fallback and hidden-frame playback. The audio suite also
+checks the native FFmpeg argument path. Use `--suite audio` or another suite name
+for one regression, and `--artifacts /path/to/evidence` to retain release evidence.
+These are desktop Edge and emulated-mobile tests; physical device acceptance
+remains a separate milestone. New behavior follows red/green before review.

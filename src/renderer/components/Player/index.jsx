@@ -74,6 +74,10 @@ class Player extends Component {
     this.computeFrames();
 
     this.play = async (playFromBegining = false) => {
+      if (!this.frames.some((frame) => !frame.hidden)) {
+        this.stop();
+        return;
+      }
       const request = (this.playRequest || 0) + 1;
       this.playRequest = request;
       if (this.props.soundtrack) {
@@ -103,6 +107,13 @@ class Player extends Component {
         this.audioSource.start(0, seconds);
       };
       const startOnLiveView = this.state.frameIndex === false;
+      const resumeHidden = !startOnLiveView && this.frames[this.state.frameIndex]?.hidden;
+      const beginningIndex = this.props.shortPlayStatus && this.props.shortPlayFrames > 0 && this.frames.length > this.props.shortPlayFrames ? this.frames.length - this.props.shortPlayFrames : 0;
+      const visibleIndex = (index) => {
+        if (index === false) return false;
+        while (this.frames[index]?.hidden) index++;
+        return index < this.frames.length ? index : false;
+      };
 
       const exec = (force = false) => {
         const filteredFrames = this.frames;
@@ -112,23 +123,22 @@ class Player extends Component {
         if ((this.state.frameIndex === false || !filteredFrames.length) && !force && !this.props.loopStatus) {
           return false;
         } else if (filteredFrames.length && (force || (this.state.frameIndex === false && this.props.loopStatus))) {
-          newFrameIndex = this.props.shortPlayStatus && this.props.shortPlayFrames > 0 && filteredFrames.length > this.props.shortPlayFrames ? filteredFrames.length - this.props.shortPlayFrames : 0;
+          newFrameIndex = force && resumeHidden && !playFromBegining ? this.state.frameIndex : beginningIndex;
         } else if (this.state.frameIndex >= filteredFrames.length - 1) {
           newFrameIndex = false;
         } else {
           newFrameIndex = this.state.frameIndex + 1;
-          while (this?.frames[newFrameIndex]?.hidden) {
-            newFrameIndex++;
-          }
         }
+        newFrameIndex = visibleIndex(newFrameIndex);
 
         // Set to first frame if the loopShowLive option is enabled
         if (newFrameIndex === false && filteredFrames.length && !this.props.loopShowLive && this.props.loopStatus) {
-          newFrameIndex = this.props.shortPlayStatus && this.props.shortPlayFrames > 0 && filteredFrames.length > this.props.shortPlayFrames ? filteredFrames.length - this.props.shortPlayFrames : 0;
+          newFrameIndex = visibleIndex(beginningIndex);
         }
+        if (newFrameIndex === false && !this.props.loopStatus) return false;
 
         const frame = (newFrameIndex === false ? this.getLastVisibleFrame() : filteredFrames[newFrameIndex]) || false;
-        if (newFrameIndex === false || newFrameIndex <= this.state.frameIndex || this.state.frameIndex === false) startAudio(newFrameIndex);
+        if (force || newFrameIndex === false || newFrameIndex <= this.state.frameIndex || this.state.frameIndex === false) startAudio(newFrameIndex);
         this.drawFrame(frame.link || false);
         this.setState({ frameIndex: newFrameIndex });
         this.props.onFrameChange(newFrameIndex !== false && frame ? frame.id : false, newFrameIndex);
@@ -136,11 +146,14 @@ class Player extends Component {
       };
 
       this.props.onPlayingStatusChange(true);
-      if (playFromBegining || startOnLiveView) {
-        exec(true);
+      if (playFromBegining || startOnLiveView || resumeHidden) {
+        if (!exec(true)) {
+          this.stop();
+          return;
+        }
       }
 
-      if (!playFromBegining && !startOnLiveView) startAudio(this.state.frameIndex);
+      if (!playFromBegining && !startOnLiveView && !resumeHidden) startAudio(this.state.frameIndex);
       this.clock = setInterval(() => {
         if (!exec()) {
           this.stop();
