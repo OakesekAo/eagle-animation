@@ -14,6 +14,7 @@ import Player from '@components/Player';
 import SceneSelector from '@components/SceneSelector';
 import SceneSelectorWindow from '@components/SceneSelectorWindow';
 import SceneSettingsWindow from '@components/SceneSettingsWindow';
+import Soundtrack from '@components/Soundtrack';
 import Timeline from '@components/Timeline';
 import ToolsWindow from '@components/ToolsWindow';
 import Tour from '@components/Tour';
@@ -699,6 +700,7 @@ const Animator = ({ t }) => {
         />
         <Player
           t={t}
+          soundtrack={project?.scenes?.[track]?.soundtrack}
           ref={playerRef}
           isCameraReady={isCameraReady}
           onInit={handlePlayerInit}
@@ -775,9 +777,19 @@ const Animator = ({ t }) => {
           Effects & project files
         </button>
       )}
+      {activeWindow === null && !isPlaying && (
+        <button type="button" style={{ position: 'fixed', left: 12, top: 112, zIndex: 20 }} onClick={() => setActiveWindow('soundtrack')}>
+          Soundtrack
+        </button>
+      )}
       {activeWindow === null && <KeyboardHandler onAction={handleAction} />}
       {!isPlaying && (
         <>
+          <Window isOpened={activeWindow === 'soundtrack'} onClose={() => setActiveWindow(null)}>
+            {activeWindow === 'soundtrack' && (
+              <Soundtrack track={project?.scenes?.[track]?.soundtrack} onChange={(value) => projectActions.setSoundtrack(track, value)} onClose={() => setActiveWindow(null)} />
+            )}
+          </Window>
           <Window isOpened={activeWindow === 'lab-effects'} onClose={() => setActiveWindow(null)} isFullScreen={true}>
             {activeWindow === 'lab-effects' && (
               <LabEffects

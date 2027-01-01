@@ -1,4 +1,5 @@
 import { DEFAULT_FPS } from '../config';
+import { validateSoundtrack } from './audio';
 
 const profiles = {
   h264: {
@@ -69,6 +70,25 @@ export const getFFmpegArgs = (encodingProfile = false, outputFile = false, fps =
 
   // Add all images in the path
   args.push('-i', 'frame-%06d.jpg');
+
+  if (opts.soundtrack) {
+    validateSoundtrack(opts.soundtrack);
+    const { offset, gain } = opts.soundtrack;
+    args.push(
+      '-i',
+      'soundtrack.wav',
+      '-filter_complex',
+      `[1:a]volume=${gain},adelay=${Math.round(offset * 1000)}:all=1,apad,atrim=duration=${opts.duration}[sound]`,
+      '-map',
+      '0:v',
+      '-map',
+      '[sound]',
+      '-c:a',
+      profile.extension === 'webm' ? 'libopus' : 'aac',
+      '-t',
+      `${opts.duration}`
+    );
+  }
 
   // Codec
   args.push('-c:v', profile.codec);

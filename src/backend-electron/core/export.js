@@ -5,6 +5,7 @@ import { mkdirp } from 'mkdirp';
 import { rimraf } from 'rimraf';
 import { v4 as uuidv4 } from 'uuid';
 
+import { validateSoundtrack } from '../../common/audio';
 import { getFFmpegArgs, parseFFmpegLogs } from '../../common/ffmpeg';
 import { PARTNER_API } from '../config';
 import { ffmpeg } from './ffmpeg';
@@ -26,7 +27,12 @@ export const exportProjectScene = async (projectPath, scene, frames, filePath, f
   }
 
   const fps = opts?.framerate || project.project.scenes[scene].framerate;
-  const args = getFFmpegArgs(format, filePath, fps, opts);
+  const soundtrack = project.project.scenes[scene].soundtrack;
+  if (soundtrack) {
+    validateSoundtrack(soundtrack);
+    await writeFile(join(directoryPath, 'soundtrack.wav'), Buffer.from(soundtrack.data.split(',')[1], 'base64'));
+  }
+  const args = getFFmpegArgs(format, filePath, fps, { ...opts, soundtrack, duration: frames.length / fps });
 
   const handleData = (data) => {
     parseFFmpegLogs(data, frames.length || 0, opts.customOutputFramerate ? opts.customOutputFramerateNumber : undefined, onProgress);
