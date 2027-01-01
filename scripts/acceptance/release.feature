@@ -86,3 +86,19 @@ Feature: Portable household movie editing
     And exported PNG and decoded movie pixels preserve scopes and hold duration
     And resetting or restoring an object can be followed by further edits before Apply
     And deleting a scoped default prevents its appearance in future captures
+
+
+  @workspace
+  Scenario: Contextual editing keeps the frame visible and protects drafts
+    Given a real imported frame and editable artwork
+    When I scroll the inspector or use a desktop, phone or short landscape view
+    Then the proportioned frame stays above the usable timeline
+    And Layers and Properties remain independently accessible
+    And only Mask mode paints the subject
+    When I change frames, reorder or leave while edits are unapplied
+    Then cancellation preserves the draft and reordering waits for Apply
+    When I Apply and return through Back or Live after resizing
+    Then the animation preview has the new pixels and correct visible dimensions
+    And an editor opened from Live can return directly to Capture
+    When I restore an exported project ZIP
+    Then a separate editable project opens successfully

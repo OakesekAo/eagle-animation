@@ -146,6 +146,15 @@ const Animator = ({ t }) => {
   const { id, track } = useParams();
   const navigate = useNavigate();
   const playerRef = useRef(null);
+  const editorDirty = useRef(false);
+  const editorBusy = useRef(false);
+  const canLeaveEditor = () => !editorBusy.current && (!editorDirty.current || window.confirm('Discard unapplied frame edits? Choose Cancel to keep editing, or Apply first.'));
+  const closeEditor = () => {
+    if (canLeaveEditor()) {
+      editorDirty.current = false;
+      setActiveWindow(null);
+    }
+  };
 
   const [startedAt, setStartedAt] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -160,6 +169,15 @@ const Animator = ({ t }) => {
   const [onionValue, setOnionValue] = useState(1);
   const [gridStatus, setGridStatus] = useState(false);
   const [currentFrameId, setCurrentFrameId] = useState(false);
+  const previousEditor = useRef(false);
+  useEffect(() => {
+    const editing = activeWindow === 'lab-effects';
+    if (previousEditor.current && !editing) {
+      playerRef.current?.resize();
+      playerRef.current?.showFrame(currentFrameId);
+    }
+    previousEditor.current = editing;
+  }, [activeWindow, currentFrameId]);
   const [deleteOnLiveViewConfirmation, setDeleteOnLiveViewConfirmation] = useState(false);
   const [pendingBackgroundFrame, setPendingBackgroundFrame] = useState(false);
   const [sceneEditingIndex, setSceneEditingIndex] = useState(Number(track) || 0);
@@ -243,9 +261,16 @@ const Animator = ({ t }) => {
 
   const handleImportPicture = useCallback((blob) => projectActions.addFrame(track, blob), [projectActions, track]);
 
-  const handleSelectFrame = useCallback((selectedFrameId) => {
-    playerRef.current.showFrame(selectedFrameId === false ? false : selectedFrameId);
-  }, []);
+  const handleSelectFrame = useCallback(
+    (selectedFrameId) => {
+      if (selectedFrameId !== false && selectedFrameId === currentFrameId) return;
+      if (!canLeaveEditor()) return;
+      editorDirty.current = false;
+      if (selectedFrameId === false) setActiveWindow(null);
+      playerRef.current.showFrame(selectedFrameId === false ? false : selectedFrameId);
+    },
+    [currentFrameId]
+  );
 
   // Shortcut if informations are not ready
   if (!project || !settings || !devices) {
@@ -283,6 +308,11 @@ const Animator = ({ t }) => {
   };
 
   const handleFrameMove = async (e) => {
+    if (editorBusy.current) return;
+    if (editorDirty.current) {
+      window.alert('Apply your frame edits or return to Capture before reordering frames.');
+      return;
+    }
     if (e.oldIndex === e.newIndex) {
       return;
     }
@@ -668,93 +698,122 @@ const Animator = ({ t }) => {
   return (
     <>
       <LoadingPage show={false} />
-      <PageLayout hasMobileLeftBar={true} hasMobileRightBar={true}>
-        <DesktopNavigation leftActions={primaryActions} rightActions={secondaryActions} withBorder={false}>
-          <SceneSelector
-            scenes={visibleScenes.map((s) => ({ id: s.id, index: s.index, title: s.title, framerate: s.framerate, pictureCount: s.pictures?.filter((p) => !p.deleted).length ?? 0 }))}
-            currentTrack={track}
-            disabled={isPlaying}
-            projectTitle={project?.title}
-            onProjectTitleChange={(title) => projectActions.rename(title || '')}
-            onProjectDelete={() => handleAction('DELETE_PROJECT')}
-            onSelect={(newIndex) => {
-              if (Number(newIndex) !== Number(track)) {
-                navigate(`/animator/${id}/${newIndex}`);
-              }
+      <PageLayout hasMobileLeftBar={activeWindow !== 'lab-effects'} hasMobileRightBar={activeWindow !== 'lab-effects'}>
+        <div style={{ display: activeWindow === 'lab-effects' ? 'none' : 'contents' }}>
+          <DesktopNavigation leftActions={primaryActions} rightActions={secondaryActions} withBorder={false}>
+            <SceneSelector
+              scenes={visibleScenes.map((s) => ({ id: s.id, index: s.index, title: s.title, framerate: s.framerate, pictureCount: s.pictures?.filter((p) => !p.deleted).length ?? 0 }))}
+              currentTrack={track}
+              disabled={isPlaying}
+              projectTitle={project?.title}
+              onProjectTitleChange={(title) => projectActions.rename(title || '')}
+              onProjectDelete={() => handleAction('DELETE_PROJECT')}
+              onSelect={(newIndex) => {
+                if (Number(newIndex) !== Number(track)) {
+                  navigate(`/animator/${id}/${newIndex}`);
+                }
+              }}
+              onCreate={() => handleAction('ADD_SCENE')}
+              onEditScene={(sceneIndex) => {
+                setSceneEditingIndex(sceneIndex);
+                setActiveWindow('scene');
+              }}
+            />
+          </DesktopNavigation>
+          <MobileNavigation
+            topLeftActions={primaryActions}
+            bottomLeftActions={[projectAction, ...secondaryActions]}
+            topRightActions={mobileActionsTop}
+            middleRightActions={mobileActionsMiddle}
+            bottomRightActions={mobileActionsBottom}
+            showLeftActions={true}
+            showRightActions={true}
+          />
+        </div>
+        <div style={{ display: activeWindow === 'lab-effects' ? 'none' : 'contents' }}>
+          <Player
+            t={t}
+            soundtrack={project?.scenes?.[track]?.soundtrack}
+            ref={playerRef}
+            isCameraReady={isCameraReady}
+            onInit={handlePlayerInit}
+            onFrameChange={setCurrentFrameId}
+            onPlayingStatusChange={setIsPlaying}
+            isPlaying={isPlaying}
+            pictures={pictures}
+            onionValue={onionValue}
+            showGrid={gridStatus}
+            blendMode={differenceStatus}
+            shortPlayStatus={shortPlayStatus}
+            shortPlayFrames={Number(settings.SHORT_PLAY) || 1}
+            loopStatus={loopStatus}
+            cameraId={currentCameraId}
+            cameraCapabilities={currentCameraCapabilities}
+            fps={fps}
+            gridModes={settings.GRID_MODES}
+            gridOpacity={parseFloat(settings.GRID_OPACITY)}
+            gridColumns={Number(settings.GRID_COLUMNS)}
+            gridLines={Number(settings.GRID_LINES)}
+            ratioLayerOpacity={settings.RATIO_OPACITY}
+            loopShowLive={settings.LOOP_SHOW_LIVE}
+            videoRatio={ratio?.value || null}
+            reverseX={settings.REVERSE_X}
+            reverseY={settings.REVERSE_Y}
+          />
+        </div>
+        {activeWindow === 'lab-effects' && !isPlaying && (
+          <LabEffects
+            key={`${id}/${track}/${currentFrame?.id || pictures[0]?.id || 'empty'}`}
+            id={id}
+            track={track}
+            project={project}
+            currentFrame={currentFrame}
+            actions={projectActions}
+            onDirtyChange={(value) => {
+              editorDirty.current = value;
             }}
-            onCreate={() => handleAction('ADD_SCENE')}
-            onEditScene={(sceneIndex) => {
-              setSceneEditingIndex(sceneIndex);
-              setActiveWindow('scene');
+            onBusyChange={(value) => {
+              editorBusy.current = value;
+            }}
+            onClose={closeEditor}
+            onRestored={(restoredId) => {
+              editorDirty.current = false;
+              editorBusy.current = false;
+              setActiveWindow(null);
+              navigate(`/animator/${restoredId}/0`);
             }}
           />
-        </DesktopNavigation>
-        <MobileNavigation
-          topLeftActions={primaryActions}
-          bottomLeftActions={[projectAction, ...secondaryActions]}
-          topRightActions={mobileActionsTop}
-          middleRightActions={mobileActionsMiddle}
-          bottomRightActions={mobileActionsBottom}
-          showLeftActions={true}
-          showRightActions={true}
-        />
-        <Player
-          t={t}
-          soundtrack={project?.scenes?.[track]?.soundtrack}
-          ref={playerRef}
-          isCameraReady={isCameraReady}
-          onInit={handlePlayerInit}
-          onFrameChange={setCurrentFrameId}
-          onPlayingStatusChange={setIsPlaying}
-          isPlaying={isPlaying}
-          pictures={pictures}
-          onionValue={onionValue}
-          showGrid={gridStatus}
-          blendMode={differenceStatus}
-          shortPlayStatus={shortPlayStatus}
-          shortPlayFrames={Number(settings.SHORT_PLAY) || 1}
-          loopStatus={loopStatus}
-          cameraId={currentCameraId}
-          cameraCapabilities={currentCameraCapabilities}
-          fps={fps}
-          gridModes={settings.GRID_MODES}
-          gridOpacity={parseFloat(settings.GRID_OPACITY)}
-          gridColumns={Number(settings.GRID_COLUMNS)}
-          gridLines={Number(settings.GRID_LINES)}
-          ratioLayerOpacity={settings.RATIO_OPACITY}
-          loopShowLive={settings.LOOP_SHOW_LIVE}
-          videoRatio={ratio?.value || null}
-          reverseX={settings.REVERSE_X}
-          reverseY={settings.REVERSE_Y}
-        />
+        )}
         <div>
           {settings?.EVENT_MODE_ENABLED && (
             <LimitWarning nbFrames={pictures.length} nbFramesLimit={settings?.LIMIT_NUMBER_OF_FRAMES} startedAt={startedAt} activityDuration={settings?.LIMIT_ACTIVITY_DURATION} />
           )}
-          <ControlBar
-            onAction={handleAction}
-            showCameraSettings={activeWindow === 'camera'}
-            gridModes={settings.GRID_MODES}
-            gridColumns={Number(settings.GRID_COLUMNS)}
-            gridLines={Number(settings.GRID_LINES)}
-            gridStatus={gridStatus}
-            differenceStatus={differenceStatus}
-            onionValue={onionValue}
-            isPlaying={isPlaying}
-            isCameraReady={!!currentCamera}
-            isTakingPicture={isTakingPicture}
-            shortPlayStatus={shortPlayStatus}
-            loopStatus={loopStatus}
-            fps={fps}
-            canDeduplicate={currentFrame.length > 1}
-            canDuplicate={(currentFrame.length || 1) < MAX_FRAME_DUPLICATION}
-            framePosition={framePosition}
-            frameQuantity={pictures.length}
-            isCurrentFrameHidden={!!currentFrame.hidden}
-            canUseMaskingEditor={!!currentFrame.masking}
-            totalAnimationFrames={totalAnimationFrames}
-            maskingMode={maskingMode}
-          />
+          <div style={{ display: activeWindow === 'lab-effects' ? 'none' : 'contents' }}>
+            <ControlBar
+              onAction={handleAction}
+              showCameraSettings={activeWindow === 'camera'}
+              gridModes={settings.GRID_MODES}
+              gridColumns={Number(settings.GRID_COLUMNS)}
+              gridLines={Number(settings.GRID_LINES)}
+              gridStatus={gridStatus}
+              differenceStatus={differenceStatus}
+              onionValue={onionValue}
+              isPlaying={isPlaying}
+              isCameraReady={!!currentCamera}
+              isTakingPicture={isTakingPicture}
+              shortPlayStatus={shortPlayStatus}
+              loopStatus={loopStatus}
+              fps={fps}
+              canDeduplicate={currentFrame.length > 1}
+              canDuplicate={(currentFrame.length || 1) < MAX_FRAME_DUPLICATION}
+              framePosition={framePosition}
+              frameQuantity={pictures.length}
+              isCurrentFrameHidden={!!currentFrame.hidden}
+              canUseMaskingEditor={!!currentFrame.masking}
+              totalAnimationFrames={totalAnimationFrames}
+              maskingMode={maskingMode}
+            />
+          </div>
           <Timeline
             pictures={pictures}
             onSelect={handleSelectFrame}
@@ -788,26 +847,6 @@ const Animator = ({ t }) => {
           <Window isOpened={activeWindow === 'soundtrack'} onClose={() => setActiveWindow(null)}>
             {activeWindow === 'soundtrack' && (
               <Soundtrack track={project?.scenes?.[track]?.soundtrack} onChange={(value) => projectActions.setSoundtrack(track, value)} onClose={() => setActiveWindow(null)} />
-            )}
-          </Window>
-          <Window isOpened={activeWindow === 'lab-effects'} onClose={() => setActiveWindow(null)} isFullScreen={true}>
-            {activeWindow === 'lab-effects' && (
-              <LabEffects
-                key={`${id}/${track}/${currentFrame?.id || pictures[0]?.id || 'empty'}`}
-                id={id}
-                track={track}
-                project={project}
-                currentFrame={currentFrame}
-                actions={projectActions}
-                onClose={() => {
-                  setActiveWindow(null);
-                  setTimeout(() => playerRef.current.showFrame(currentFrameId), 0);
-                }}
-                onRestored={(restoredId) => {
-                  setActiveWindow(null);
-                  navigate(`/animator/${restoredId}/0`);
-                }}
-              />
             )}
           </Window>
           <Window isOpened={activeWindow === 'camera'} onClose={() => setActiveWindow(null)}>

@@ -49,6 +49,7 @@ with sync_playwright() as p:
  page.locator('[role="button"]:has(svg[data-icon="stop"]):visible').first.click()
  print('PASS scene preview emits audio',flush=True)
  page.get_by_role('button',name='Effects & project files',exact=True).click()
+ page.get_by_role('navigation',name='Editing tools',exact=True).get_by_role('button',name='Project files',exact=True).click()
  with page.expect_download() as dl: page.get_by_role('button',name='Download project ZIP',exact=True).click()
  dl.value.save_as(out/'project.zip')
  with zipfile.ZipFile(out/'project.zip') as z:
@@ -68,6 +69,7 @@ with sync_playwright() as p:
  expect(page.get_by_label('Start offset (seconds)')).to_have_value('0.5'); expect(page.get_by_label('Gain (%)')).to_have_value('50')
  page.get_by_role('button',name='Back to animation',exact=True).click()
  page.get_by_role('button',name='Effects & project files',exact=True).click()
+ page.get_by_role('navigation',name='Editing tools',exact=True).get_by_role('button',name='Project files',exact=True).click()
  page.get_by_role('button',name='Browse shared projects',exact=True).click()
  page.locator('[class*=shared] button').first.click()
  page.get_by_role('button',name='Soundtrack',exact=True).click()
