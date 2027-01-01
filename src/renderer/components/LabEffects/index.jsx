@@ -4,7 +4,20 @@ import { useEffect, useRef, useState } from 'react';
 
 import * as style from './style.module.css';
 
-const defaults = { keyEnabled: false, keyColor: '#00ff00', tolerance: 65, softness: 35, backgroundColor: '#202030', background: null, overlay: null, overlayOpacity: 1 };
+const defaults = {
+  keyEnabled: false,
+  keyColor: '#00ff00',
+  tolerance: 65,
+  softness: 35,
+  backgroundColor: '#202030',
+  background: null,
+  backgroundSizing: 'stretch',
+  backgroundZoom: 1,
+  backgroundX: 0.5,
+  backgroundY: 0.5,
+  overlay: null,
+  overlayOpacity: 1,
+};
 const readFile = (file) =>
   new Promise((resolve, reject) => {
     if (!file) return resolve(null);
@@ -26,7 +39,7 @@ const download = (blob, name) => {
 export default function LabEffects({ id, track, project, currentFrame, actions, onRestored, onClose }) {
   const scene = project.scenes[track];
   const frame = currentFrame || scene.pictures.find((p) => !p.deleted);
-  const [settings, setSettings] = useState({ ...defaults, ...scene.labEffects });
+  const [settings, setSettings] = useState(() => structuredClone({ ...defaults, ...(frame?.labEffects || scene.labEffects) }));
   const [mask, setMask] = useState(frame?.labMask || null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,6 +49,7 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
   const preview = useRef(null);
   const maskCanvas = useRef(null);
   const drawing = useRef(false);
+  const paintGeneration = useRef(0);
   const lastPoint = useRef(null);
   const source = frame && (frame.labOriginal?.link || frame.link);
   const run = async (fn) => {
@@ -50,6 +64,14 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
     }
   };
   const change = (name, value) => setSettings((old) => ({ ...old, [name]: value }));
+
+  useEffect(
+    () => () => {
+      paintGeneration.current++;
+      drawing.current = false;
+    },
+    []
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -103,11 +125,13 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
   };
   const startPaint = async (event) => {
     if (!event.isPrimary || busy) return;
+    const generation = ++paintGeneration.current;
     event.currentTarget.setPointerCapture(event.pointerId);
     if (mask && !maskCanvas.current) {
       const image = new Image();
       image.src = mask;
       await image.decode();
+      if (generation !== paintGeneration.current || !preview.current) return;
       maskCanvas.current = document.createElement('canvas');
       maskCanvas.current.width = preview.current.width;
       maskCanvas.current.height = preview.current.height;
@@ -118,6 +142,7 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
     paint(event);
   };
   const finishPaint = () => {
+    paintGeneration.current++;
     drawing.current = false;
     lastPoint.current = null;
   };
@@ -129,7 +154,7 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
       const pictureMask = picture.id === frame.id ? mask : picture.labMask;
       const canvas = await renderEffects(picture.labOriginal?.link || picture.link, settings, pictureMask);
       const blob = await canvasBlob(canvas);
-      const saved = await window.EA('SAVE_PICTURE', { buffer: new Uint8Array(await blob.arrayBuffer()), extension: 'png' });
+      const saved = await window.EA('SAVE_PICTURE', { project_id: id, track_id: Number(track), buffer: new Uint8Array(await blob.arrayBuffer()), extension: 'png' });
       replacements.push({ id: picture.id, saved, original: picture.labOriginal || { filename: picture.filename, link: picture.link, metaLink: picture.metaLink }, mask: pictureMask });
       setStatus(`Rendering ${i + 1}/${frames.length}`);
     }
@@ -145,8 +170,8 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
     <div className={style.panel}>
       <h2>Effects & project files · trial</h2>
       <p>
-        Green screen removes the chosen colour. Add a background and a transparent PNG graphic; both appear in the exported movie. Paint on the preview to hide parts of this frame. Image layers
-        stretch to the frame size.
+        Green screen removes the chosen colour. Add a background and a transparent PNG graphic; both appear in the exported movie. Paint on the preview to hide parts of this frame. Background images
+        can fit, fill or stretch; PNG overlays stretch to the frame size. Placement runs from left/top (0) to right/bottom (1).
       </p>
       <div className={style.controls}>
         <label>
@@ -174,6 +199,27 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
           <input aria-label="Background image" type="file" accept="image/*" onChange={(e) => run(async () => change('background', await readFile(e.target.files[0])))} />
         </label>
         <button onClick={() => change('background', null)}>Clear background image</button>
+        <label>
+          Background sizing
+          <select aria-label="Background sizing" value={settings.backgroundSizing} onChange={(e) => change('backgroundSizing', e.target.value)}>
+            <option value="stretch">Stretch</option>
+            <option value="fit">Fit (contain)</option>
+            <option value="fill">Fill (cover)</option>
+          </select>
+        </label>
+        <label>
+          Background zoom
+          <input aria-label="Background zoom" type="range" min=".1" max="4" step=".05" value={settings.backgroundZoom} onChange={(e) => change('backgroundZoom', Number(e.target.value))} />
+        </label>
+        <label>
+          Background horizontal position
+          <input aria-label="Background horizontal position" type="range" min="0" max="1" step=".01" value={settings.backgroundX} onChange={(e) => change('backgroundX', Number(e.target.value))} />
+        </label>
+        <label>
+          Background vertical position
+          <input aria-label="Background vertical position" type="range" min="0" max="1" step=".01" value={settings.backgroundY} onChange={(e) => change('backgroundY', Number(e.target.value))} />
+        </label>
+        <button onClick={() => setSettings((old) => ({ ...old, backgroundZoom: 1, backgroundX: 0.5, backgroundY: 0.5 }))}>Reset background placement</button>
         <label>
           PNG overlay
           <input aria-label="PNG overlay" type="file" accept="image/png" onChange={(e) => run(async () => change('overlay', await readFile(e.target.files[0])))} />

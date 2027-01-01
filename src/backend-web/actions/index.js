@@ -55,6 +55,15 @@ const computeProject = async (data) => {
             ...picture,
             link: `/api/pictures/${picture.filename}`,
             metaLink: `/api/pictures/${picture.filename}?infos=json`,
+            ...(picture.labOriginal
+              ? {
+                  labOriginal: {
+                    ...picture.labOriginal,
+                    link: `/api/pictures/${picture.labOriginal.filename}`,
+                    metaLink: `/api/pictures/${picture.labOriginal.filename}?infos=json`,
+                  },
+                }
+              : {}),
             ...(picture?.masking
               ? {
                   masking: {
