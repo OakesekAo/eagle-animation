@@ -2,6 +2,7 @@ import { isIos } from '@braintree/browser-detection';
 import { getEncodingProfile, getFFmpegArgs, parseFFmpegLogs } from '@common/ffmpeg';
 import { LS_CAMERA_SETTINGS, LS_SETTINGS } from '@config-web';
 import { extensionToMimeType } from '@core/frameTypes';
+import { renderSoundtrack } from '@core/soundtrack';
 import { fetchFile } from '@ffmpeg/util';
 import { saveAs } from 'file-saver';
 import JSZip from 'jszip';
@@ -291,7 +292,9 @@ export const Actions = {
       // custom output framerate only changes the rate of the video file itself.
       const animationFps = project.project.scenes[trackId].framerate;
       const outputFps = custom_output_framerate && custom_output_framerate_number ? Math.max(animationFps, Number(custom_output_framerate_number)) : animationFps;
-      const useWebCodecs = await isWebCodecsAvailable(format);
+      const soundtrack = project.project.scenes[trackId].soundtrack;
+      const audio = soundtrack ? await renderSoundtrack(soundtrack, frames.length / animationFps) : null;
+      const useWebCodecs = await isWebCodecsAvailable(format, !!soundtrack);
 
       if (useWebCodecs) {
         const frameBuffers = [];
@@ -300,9 +303,16 @@ export const Actions = {
           frameBuffers.push({ buffer });
         }
 
-        const result = await exportWithWebCodecs(frameBuffers, format, animationFps, outputFps, (progress) => {
-          sendEvent('FFMPEG_PROGRESS', { progress });
-        });
+        const result = await exportWithWebCodecs(
+          frameBuffers,
+          format,
+          animationFps,
+          outputFps,
+          (progress) => {
+            sendEvent('FFMPEG_PROGRESS', { progress });
+          },
+          audio
+        );
 
         saveAs(new Blob([result.buffer], { type: result.mimeType }), result.filename);
       } else {
@@ -319,10 +329,13 @@ export const Actions = {
           await ffmpeg.writeFile(`frame-${frame.index.toString().padStart(6, '0')}.${frame.extension}`, await fetchFile(new Blob([buffer])));
         }
 
+        if (soundtrack) await ffmpeg.writeFile('soundtrack.wav', Uint8Array.from(Buffer.from(soundtrack.data.split(',')[1], 'base64')));
         const profile = getEncodingProfile(format);
         const output = `video.${profile.extension}`;
 
         const args = getFFmpegArgs(format, output, project.project.scenes[trackId].framerate, {
+          soundtrack,
+          duration: frames.length / animationFps,
           customOutputFramerate: custom_output_framerate,
           customOutputFramerateNumber: custom_output_framerate_number,
         });

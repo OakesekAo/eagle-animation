@@ -26,3 +26,18 @@ Each ticket is a complete, verifiable increment. Read the issue and its blockers
 | [#19](https://github.com/OakesekAo/eagle-animation/issues/19) | Verify the integrated editor on real devices and representative projects | #9, #6, #12, #16, #18 |
 
 Start with background placement and frame settings; the first audio import/export path has no visual-layer blocker and can be scheduled independently. Later features remain pending until their own end-to-end acceptance passes. GitHub is the source of truth for issue status.
+
+## Delivery record
+
+- **#2 complete:** [PR #20](https://github.com/OakesekAo/eagle-animation/pull/20)
+  merged into `household`. Fit/Fill/Stretch, placement/reset and independent frame
+  settings passed browser UI, duplicate/hold/mask/undo, reload, mobile-sized
+  ZIP/shared restore and PNG/decoded MP4 pixel checks. Separate Standards and Spec
+  reviews found no blockers. Production web build, targeted semantic ESLint and
+  five companion-server tests passed.
+- **#3 in progress:** the single editable foreground image is now unblocked.
+- **#13 in progress:** the first timed soundtrack is undergoing export,
+  persistence and recovery acceptance.
+
+Merging a feature does not update Tower. Physical phone/camera and Electron
+runtime checks remain distinct from desktop browser and emulated-mobile checks.

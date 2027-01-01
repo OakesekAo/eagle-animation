@@ -61,6 +61,7 @@ const Export = ({ t }) => {
   const navigate = useNavigate();
   const { project, actions: projectActions } = useProject({ id });
 
+  const [exportError, setExportError] = useState('');
   const [isInfosOpened, setIsInfosOpened] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [publicCode, setPublicCode] = useState(null);
@@ -218,128 +219,135 @@ const Export = ({ t }) => {
   const progress = watch('mode') === 'frames' ? Math.min(frameRenderingProgress, 1) : Math.min(frameRenderingProgress / 2, 0.5) + Math.min(videoRenderingProgress / 2, 0.5);
 
   const handleExport = async (data) => {
-    const files = project.scenes[Number(track)].pictures;
+    setExportError('');
+    try {
+      const files = project.scenes[Number(track)].pictures;
 
-    // Define output resolution
-    let resolution = null;
-    if (data.mode === 'frames') {
-      if (data.imageResolution === 'original') {
-        resolution = null;
-      } else {
-        if (data.matchAspectRatio) {
-          resolution = { width: Number(data.imageResolution) * projectRatio, height: Number(data.imageResolution) };
+      // Define output resolution
+      let resolution = null;
+      if (data.mode === 'frames') {
+        if (data.imageResolution === 'original') {
+          resolution = null;
         } else {
-          resolution = { width: null, height: Number(data.imageResolution) };
+          if (data.matchAspectRatio) {
+            resolution = { width: Number(data.imageResolution) * projectRatio, height: Number(data.imageResolution) };
+          } else {
+            resolution = { width: null, height: Number(data.imageResolution) };
+          }
         }
-      }
-    } else {
-      if (projectRatio) {
-        resolution = { width: Number(data.videoResolution) * projectRatio, height: Number(data.videoResolution) };
       } else {
-        const maxResolution = getBestResolution(files, resolutions);
-        resolution = { width: (Number(data.videoResolution) * maxResolution.width) / maxResolution.height, height: Number(data.videoResolution) };
-      }
-    }
-
-    resolution = floorResolution(resolution);
-
-    setIsInfosOpened(true);
-    setIsExporting(true);
-    setFrameRenderingProgress(0);
-    setVideoRenderingProgress(0);
-
-    const newCode = data.mode === 'send' ? await generateCustomUuid(8) : null;
-
-    if (data.mode === 'send' && data.sendMethod === 'code') {
-      setPublicCode(newCode);
-      if (!project.title) {
-        projectActions.rename(newCode);
-      }
-    } else {
-      setPublicCode(null);
-    }
-
-    // Ask user to define output path
-    const outputPath =
-      data.mode === 'send'
-        ? null
-        : await window.EA('EXPORT_SELECT_PATH', {
-            type: data.mode === 'video' ? 'FILE' : 'FOLDER',
-            format: data.format,
-            translations: {
-              EXPORT_FRAMES: t('Export animation frames'),
-              EXPORT_VIDEO: t('Export as video'),
-              DEFAULT_FILE_NAME: t('video'),
-              EXT_NAME: t('Video file'),
-            },
-            compress_as_zip: data.mode === 'frames' ? data.compressAsZip && appCapabilities.includes('EXPORT_FRAMES_ZIP') : false,
-          });
-
-    // Cancel if result is null, (dialog closed)
-    if (data.mode !== 'send' && outputPath === null) {
-      setIsInfosOpened(false);
-      setIsExporting(false);
-      return;
-    }
-
-    const createBuffer = async (bufferId, buffer) => {
-      await window.EA('EXPORT_BUFFER', {
-        project_id: id,
-        buffer_id: bufferId,
-        buffer,
-      });
-    };
-
-    // When the backend can render an export frame from its link, hand it the link
-    // instead of the bytes — it saves a full round-trip of every frame.
-    const createBufferFromUrl = appCapabilities.includes('EXPORT_BUFFER_FROM_URL')
-      ? async (bufferId, url) => {
-          await window.EA('EXPORT_BUFFER_FROM_URL', {
-            project_id: id,
-            buffer_id: bufferId,
-            url,
-          });
+        if (projectRatio) {
+          resolution = { width: Number(data.videoResolution) * projectRatio, height: Number(data.videoResolution) };
+        } else {
+          const maxResolution = getBestResolution(files, resolutions);
+          resolution = { width: (Number(data.videoResolution) * maxResolution.width) / maxResolution.height, height: Number(data.videoResolution) };
         }
-      : null;
+      }
 
-    const exportSettings = {
-      duplicateFramesCopy: data.duplicateFramesCopy,
-      duplicateFramesAuto: data.mode === 'send' ? true : data.duplicateFramesAuto,
-      duplicateFramesAutoNumber: data.mode === 'send' ? Math.ceil(project?.scenes?.[Number(track)]?.framerate / 2) : data.duplicateFramesAutoNumber,
-      forceFileExtension: data.mode === 'frames' ? (data.framesFormat === 'original' ? undefined : data.framesFormat) : 'jpg',
-      resolution,
-      exportMaskingLayers: data.mode === 'frames' && !!data?.exportMaskingLayers,
-    };
+      resolution = floorResolution(resolution);
 
-    // Track export
-    window.track('project_exported', { projectId: project.id, ...data, ...exportSettings });
+      setIsInfosOpened(true);
+      setIsExporting(true);
+      setFrameRenderingProgress(0);
+      setVideoRenderingProgress(0);
 
-    // Compute all frames
-    const frames = await ExportFrames(id, Number(track), files, exportSettings, (p) => setFrameRenderingProgress(p), createBuffer, createBufferFromUrl);
+      const newCode = data.mode === 'send' ? await generateCustomUuid(8) : null;
 
-    // Save frames / video on the disk
-    await window.EA('EXPORT', {
-      frames: frames.map(({ mimeType, bufferId, ...e }) => ({ ...e, buffer_id: bufferId, mime_type: mimeType })),
-      output_path: outputPath,
-      export_resolution: resolution ?? null,
-      mode: data.mode,
-      format: data.format,
-      framerate: project?.scenes?.[Number(track)]?.framerate,
-      frames_format: data.framesFormat,
-      custom_output_framerate: data.customOutputFramerate,
-      custom_output_framerate_number: data.customOutputFramerateNumber,
-      project_id: id,
-      track_id: track,
-      compress_as_zip: data.mode === 'frames' ? data.compressAsZip && appCapabilities.includes('EXPORT_FRAMES_ZIP') : false,
-      endpoint: settings.EVENT_API,
-      send_method: data.sendMethod,
-      email: data.mode === 'send' && data.sendMethod === 'email' ? data.email : '',
-      public_code: data.mode === 'send' && data.sendMethod === 'code' ? newCode : '',
-      event_key: settings.EVENT_KEY,
-      exportMaskingLayers: !!data?.exportMaskingLayers,
-    });
+      if (data.mode === 'send' && data.sendMethod === 'code') {
+        setPublicCode(newCode);
+        if (!project.title) {
+          projectActions.rename(newCode);
+        }
+      } else {
+        setPublicCode(null);
+      }
 
-    setIsExporting(false);
+      // Ask user to define output path
+      const outputPath =
+        data.mode === 'send'
+          ? null
+          : await window.EA('EXPORT_SELECT_PATH', {
+              type: data.mode === 'video' ? 'FILE' : 'FOLDER',
+              format: data.format,
+              translations: {
+                EXPORT_FRAMES: t('Export animation frames'),
+                EXPORT_VIDEO: t('Export as video'),
+                DEFAULT_FILE_NAME: t('video'),
+                EXT_NAME: t('Video file'),
+              },
+              compress_as_zip: data.mode === 'frames' ? data.compressAsZip && appCapabilities.includes('EXPORT_FRAMES_ZIP') : false,
+            });
+
+      // Cancel if result is null, (dialog closed)
+      if (data.mode !== 'send' && outputPath === null) {
+        setIsInfosOpened(false);
+        setIsExporting(false);
+        return;
+      }
+
+      const createBuffer = async (bufferId, buffer) => {
+        await window.EA('EXPORT_BUFFER', {
+          project_id: id,
+          buffer_id: bufferId,
+          buffer,
+        });
+      };
+
+      // When the backend can render an export frame from its link, hand it the link
+      // instead of the bytes — it saves a full round-trip of every frame.
+      const createBufferFromUrl = appCapabilities.includes('EXPORT_BUFFER_FROM_URL')
+        ? async (bufferId, url) => {
+            await window.EA('EXPORT_BUFFER_FROM_URL', {
+              project_id: id,
+              buffer_id: bufferId,
+              url,
+            });
+          }
+        : null;
+
+      const exportSettings = {
+        duplicateFramesCopy: data.duplicateFramesCopy,
+        duplicateFramesAuto: data.mode === 'send' ? true : data.duplicateFramesAuto,
+        duplicateFramesAutoNumber: data.mode === 'send' ? Math.ceil(project?.scenes?.[Number(track)]?.framerate / 2) : data.duplicateFramesAutoNumber,
+        forceFileExtension: data.mode === 'frames' ? (data.framesFormat === 'original' ? undefined : data.framesFormat) : 'jpg',
+        resolution,
+        exportMaskingLayers: data.mode === 'frames' && !!data?.exportMaskingLayers,
+      };
+
+      // Track export
+      window.track('project_exported', { projectId: project.id, ...data, ...exportSettings });
+
+      // Compute all frames
+      const frames = await ExportFrames(id, Number(track), files, exportSettings, (p) => setFrameRenderingProgress(p), createBuffer, createBufferFromUrl);
+
+      // Save frames / video on the disk
+      await window.EA('EXPORT', {
+        frames: frames.map(({ mimeType, bufferId, ...e }) => ({ ...e, buffer_id: bufferId, mime_type: mimeType })),
+        output_path: outputPath,
+        export_resolution: resolution ?? null,
+        mode: data.mode,
+        format: data.format,
+        framerate: project?.scenes?.[Number(track)]?.framerate,
+        frames_format: data.framesFormat,
+        custom_output_framerate: data.customOutputFramerate,
+        custom_output_framerate_number: data.customOutputFramerateNumber,
+        project_id: id,
+        track_id: track,
+        compress_as_zip: data.mode === 'frames' ? data.compressAsZip && appCapabilities.includes('EXPORT_FRAMES_ZIP') : false,
+        endpoint: settings.EVENT_API,
+        send_method: data.sendMethod,
+        email: data.mode === 'send' && data.sendMethod === 'email' ? data.email : '',
+        public_code: data.mode === 'send' && data.sendMethod === 'code' ? newCode : '',
+        event_key: settings.EVENT_KEY,
+        exportMaskingLayers: !!data?.exportMaskingLayers,
+      });
+
+      setIsExporting(false);
+    } catch (error) {
+      setIsExporting(false);
+      setIsInfosOpened(false);
+      setExportError(error.message || 'Export failed. Try another format or remove the soundtrack and retry.');
+    }
   };
 
   const handleModeChange = (v) => () => {
@@ -353,6 +361,7 @@ const Export = ({ t }) => {
         <DesktopNavigation leftActions={primaryActions} title={t('Export')} />
         <MobileNavigation topLeftActions={primaryActions} showLeftActions={true} />
         <PageContent>
+          {exportError && <p role="alert">{exportError}</p>}
           {settings && (
             <form id="export">
               <FormLayout>
