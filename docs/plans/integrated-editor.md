@@ -35,9 +35,31 @@ Start with background placement and frame settings; the first audio import/expor
   ZIP/shared restore and PNG/decoded MP4 pixel checks. Separate Standards and Spec
   reviews found no blockers. Production web build, targeted semantic ESLint and
   five companion-server tests passed.
-- **#3 in progress:** the single editable foreground image is now unblocked.
-- **#13 in progress:** the first timed soundtrack is undergoing export,
-  persistence and recovery acceptance.
+- **#3 complete:** [PR #22](https://github.com/OakesekAo/eagle-animation/pull/22)
+  adds one foreground image with position, dimensions, rotation, horizontal and
+  vertical flips, opacity and reset/remove. Versioned settings retain the
+  original image bytes. Duplicate/hold/undo, reload, separate mobile-sized
+  ZIP/shared restoration, legacy overlay appearance and PNG/decoded movie pixels
+  passed.
+- **#13 complete:** [PR #21](https://github.com/OakesekAo/eagle-animation/pull/21)
+  adds one scene soundtrack with time offset and gain, synchronized playback and
+  movie audio. Reload, ZIP/shared restoration, rejected invalid/oversized imports
+  and damaged archives passed. Decoded audio/video verified timing, gain,
+  padding and sample headroom. WebCodecs, forced audio-encoder fallback to WASM
+  and the native FFmpeg argument path passed.
+
+All three acceptance suites passed against the combined production web build.
+The combined Electron build, targeted semantic ESLint and five storage tests
+also passed. The storage run had one transient Windows connection-abort error
+while rejecting a cross-origin request; rerunning the unchanged suite passed.
+ESLint excluded the repository's existing Prettier formatting baseline through
+a command-line override; no lint configuration was weakened.
+
+Next available work includes #4 (multiple visual layers), #10/#11 (finer keying
+and masks) and #14 (multitrack waveform editing). The single foreground object
+uses labeled controls; direct manipulation handles belong to #6. The soundtrack
+supports one imported clip per scene; microphone recording, mixing and ducking
+remain in their linked follow-on issues.
 
 Merging a feature does not update Tower. Physical phone/camera and Electron
 runtime checks remain distinct from desktop browser and emulated-mobile checks.
