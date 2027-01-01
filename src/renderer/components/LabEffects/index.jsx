@@ -175,7 +175,12 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
   };
   const apply = async (all) => {
     const planned = applyScopedSettings(scene, frame, settings, all);
-    const frames = planned.scopedLayers?.length || scene.scopedLayers?.length ? planned.pictures.filter((p) => !p.deleted) : all ? planned.pictures.filter((p) => !p.deleted) : [planned.pictures.find((p) => p.id === frame.id)];
+    const frames =
+      planned.scopedLayers?.length || scene.scopedLayers?.length
+        ? planned.pictures.filter((p) => !p.deleted)
+        : all
+          ? planned.pictures.filter((p) => !p.deleted)
+          : [planned.pictures.find((p) => p.id === frame.id)];
     const replacements = [];
     for (let i = 0; i < frames.length; i++) {
       const picture = frames[i];
@@ -183,11 +188,24 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
       const canvas = await renderEffects(picture.labOriginal?.link || picture.link, { ...defaults, ...resolvedSettings(planned, picture) }, pictureMask);
       const blob = await canvasBlob(canvas);
       const saved = await window.EA('SAVE_PICTURE', { project_id: id, track_id: Number(track), buffer: new Uint8Array(await blob.arrayBuffer()), extension: 'png' });
-      replacements.push({ id: picture.id, saved, original: picture.labOriginal || { filename: picture.filename, link: picture.link, metaLink: picture.metaLink }, mask: pictureMask, settings: picture.labEffects, overrides: picture.labLayerOverrides });
+      replacements.push({
+        id: picture.id,
+        saved,
+        original: picture.labOriginal || { filename: picture.filename, link: picture.link, metaLink: picture.metaLink },
+        mask: pictureMask,
+        settings: picture.labEffects,
+        overrides: picture.labLayerOverrides,
+      });
       setStatus(`Rendering ${i + 1}/${frames.length}`);
     }
     actions.applyLabFrames(track, replacements, settings, planned.scopedLayers);
-    setSettings({ ...defaults, ...resolvedSettings(planned, planned.pictures.find((picture) => picture.id === frame.id)) });
+    setSettings({
+      ...defaults,
+      ...resolvedSettings(
+        planned,
+        planned.pictures.find((picture) => picture.id === frame.id)
+      ),
+    });
     setStatus('Applied. These pixels are included in normal image and movie exports. Undo is available in the timeline.');
   };
   const listShared = async () => {
@@ -260,7 +278,6 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
           <input aria-label="Overlay opacity" type="range" min="0" max="1" step=".05" value={settings.overlayOpacity} onChange={(e) => change('overlayOpacity', Number(e.target.value))} />
         </label>
       </div>
-      <Layers composition={settings.composition} source={source} change={change} busy={busy} run={run} readFile={readFile} frames={scene.pictures.filter((p) => !p.deleted)} frameId={frame?.id} scopedLayers={scene.scopedLayers} />
       {missing.map((message) => (
         <p key={message} role="alert">
           {message}
@@ -318,17 +335,29 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
           </div>
         </>
       )}
-      {source && (
-        <canvas
-          aria-label="Effects preview and manual mask"
-          className={style.preview}
-          ref={preview}
-          onPointerDown={startPaint}
-          onPointerMove={paint}
-          onPointerUp={finishPaint}
-          onPointerCancel={finishPaint}
-        />
-      )}
+      <Layers
+        composition={settings.composition}
+        source={source}
+        change={change}
+        busy={busy}
+        run={run}
+        readFile={readFile}
+        frames={scene.pictures.filter((p) => !p.deleted)}
+        frameId={frame?.id}
+        scopedLayers={scene.scopedLayers}
+      >
+        {source && (
+          <canvas
+            aria-label="Effects preview and manual mask"
+            className={style.preview}
+            ref={preview}
+            onPointerDown={startPaint}
+            onPointerMove={paint}
+            onPointerUp={finishPaint}
+            onPointerCancel={finishPaint}
+          />
+        )}
+      </Layers>
       <div className={style.controls}>
         <label>
           Brush size

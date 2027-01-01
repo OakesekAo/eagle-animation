@@ -119,3 +119,36 @@ The `scopes` release suite exercises editor controls, rendered pixels, timeline
 identity, two-tick holds, exports and independent archive/shared restoration.
 Rendering completes before project state changes, so a failed Apply retains the
 saved project. Physical device/camera validation remains part of issue #19.
+
+## Direct object controls increment
+
+Issue #6 adds an Arrange mode over the raster preview. Object selection follows
+the visual layer order and transformed frame-pixel geometry. Corner handles
+resize around the opposite corner; a separate round handle rotates. Mouse and
+touch gestures capture their pointer, and one completed transform creates one
+layer-undo step. Escape, pointer cancellation and lost capture restore the whole
+starting composition; a click without movement preserves redo. Locked layers
+remain selectable without transform handles. Numeric fields accompany the
+existing sliders. Numeric drafts commit on blur or Enter, Escape restores the
+draft, and each commit is one undo step. Numeric positions support off-frame
+placement; the sliders expand to display the current position.
+
+Snapping aligns the selected object's axis-aligned bounds or centre to canvas
+edges/centres and other visible objects within six screen pixels. Rotation snaps
+within three degrees of fifteen-degree increments. The checkbox disables
+snapping for free placement. Guides and 28-screen-pixel handles are SVG elements
+separate from the composite canvas, so normal exports contain only artwork.
+Handles stay inside the preview for full-frame and oversized objects; crowded
+targets fan out with leader lines to their actual corners. Short panoramic
+previews use a horizontal control row. Pointer geometry
+continues to use the object's original transform.
+Paint remains the initial mode; adding/selecting an object enters Arrange.
+The explicit Paint manual mask button returns to frame-mask editing.
+
+The `controls` release suite covers real mouse and CDP touch actions at desktop
+and mobile viewport sizes, full-frame/edge/oversized/tiny/narrow target reachability,
+rotated resize/rotation, cancellation, locking,
+one-gesture undo and no-op redo preservation. It verifies reset-then-drag scoped
+overrides, independent duplicates, timeline undo, reload, separate ZIP/shared
+restoration, explicit mask retention, PNG equality and decoded movie pixels.
+Browser touch emulation does not replace physical phone/camera acceptance in #19.
