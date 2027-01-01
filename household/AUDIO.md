@@ -5,9 +5,10 @@ offset in seconds and gain. Use the normal scene Play button to hear the
 soundtrack. Movie export includes the same offset and gain.
 
 This increment supports one imported clip per scene. Imports are limited to
-10 MB, 120 seconds, mono/stereo and source sample rates up to 96 kHz. Browser
+10 MB, 120 seconds and mono/stereo. Browser
 decoding determines supported source formats; WAV, MP3 and AAC are suggested.
-The project retains normalized stereo 24 kHz PCM audio.
+The browser resamples decoded input; the project retains normalized stereo
+24 kHz PCM audio regardless of the supported input sample rate.
 
 The visible scene frames, holds and FPS determine the movie duration. Audio
 is trimmed at the end and silence fills any gap. Changing FPS or frame order

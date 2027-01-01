@@ -63,3 +63,22 @@ remain in their linked follow-on issues.
 
 Merging a feature does not update Tower. Physical phone/camera and Electron
 runtime checks remain distinct from desktop browser and emulated-mobile checks.
+
+## Release regression gate
+
+Given/When/Then scenarios and an isolated companion-server runner now live in
+`scripts/acceptance/release.feature` and `release.py`. Each suite receives its own
+snapshot shelf, avoiding tests accidentally restoring another suite's project.
+Live audio assertions exclude offline render contexts.
+
+Release review found hidden opening/closing frames consumed preview time even
+though export omitted them. Regression tests first failed on the hidden red
+frame, then on late stopping and silent selected-hidden resume. Playback now
+skips hidden frames at start, resume and loop boundaries, stops at the visible
+scene end, and leaves all-hidden scenes stopped. Tests verify visible pixels,
+audible output and bounded completion time. Import documentation now describes
+browser sample-rate normalization rather than an unenforced source-rate limit.
+
+Physical-device and representative real-footage acceptance remains #19.
+Localization of household controls and consolidation of codec configuration
+remain nonblocking maintenance follow-ups.
