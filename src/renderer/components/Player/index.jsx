@@ -2,6 +2,7 @@ import GridOverlay from '@components/GridOverlay';
 import PreviewStream from '@components/PreviewStream';
 import RatioBorders from '@components/RatioBorders';
 import { getPictureLink } from '@core/resize';
+import { renderSoundtrack } from '@core/soundtrack';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import faEyeSlash from '@icons/faEyeSlash';
 import resizeToFit from 'intrinsic-scale';
@@ -28,6 +29,7 @@ class Player extends Component {
       width: 0,
       height: 0,
       ready: false,
+      audioError: '',
       frameIndex: false, // Frame index contains the position in the animation (including duplicated frames)
     };
 
@@ -71,7 +73,35 @@ class Player extends Component {
 
     this.computeFrames();
 
-    this.play = (playFromBegining = false) => {
+    this.play = async (playFromBegining = false) => {
+      const request = (this.playRequest || 0) + 1;
+      this.playRequest = request;
+      if (this.props.soundtrack) {
+        try {
+          this.audioContext ||= new AudioContext();
+          await this.audioContext.resume();
+          const duration = this.frames.filter((frame) => !frame.hidden).length / this.props.fps;
+          this.audioBuffer = await renderSoundtrack(this.props.soundtrack, duration);
+          if (this.playRequest !== request) return;
+          this.setState({ audioError: '' });
+        } catch (error) {
+          this.setState({ audioError: error.message || 'Unable to play soundtrack. Remove it and import again.' });
+          return;
+        }
+      } else this.audioBuffer = null;
+      this.audioSource?.stop();
+      this.audioSource = null;
+      const startAudio = (index) => {
+        this.audioSource?.stop();
+        this.audioSource = null;
+        if (!this.audioBuffer || index === false) return;
+        const seconds = this.frames.slice(0, index).filter((frame) => !frame.hidden).length / this.props.fps;
+        if (seconds >= this.audioBuffer.duration) return;
+        this.audioSource = this.audioContext.createBufferSource();
+        this.audioSource.buffer = this.audioBuffer;
+        this.audioSource.connect(this.audioContext.destination);
+        this.audioSource.start(0, seconds);
+      };
       const startOnLiveView = this.state.frameIndex === false;
 
       const exec = (force = false) => {
@@ -98,6 +128,7 @@ class Player extends Component {
         }
 
         const frame = (newFrameIndex === false ? this.getLastVisibleFrame() : filteredFrames[newFrameIndex]) || false;
+        if (newFrameIndex === false || newFrameIndex <= this.state.frameIndex || this.state.frameIndex === false) startAudio(newFrameIndex);
         this.drawFrame(frame.link || false);
         this.setState({ frameIndex: newFrameIndex });
         this.props.onFrameChange(newFrameIndex !== false && frame ? frame.id : false, newFrameIndex);
@@ -109,6 +140,7 @@ class Player extends Component {
         exec(true);
       }
 
+      if (!playFromBegining && !startOnLiveView) startAudio(this.state.frameIndex);
       this.clock = setInterval(() => {
         if (!exec()) {
           this.stop();
@@ -143,6 +175,9 @@ class Player extends Component {
     };
 
     this.stop = () => {
+      this.playRequest = (this.playRequest || 0) + 1;
+      this.audioSource?.stop();
+      this.audioSource = null;
       if (this.clock) {
         clearInterval(this.clock);
       }
@@ -154,6 +189,9 @@ class Player extends Component {
     };
 
     this.showFrame = (id) => {
+      this.playRequest = (this.playRequest || 0) + 1;
+      this.audioSource?.stop();
+      this.audioSource = null;
       if (this.clock) {
         clearInterval(this.clock);
       }
@@ -220,6 +258,7 @@ class Player extends Component {
   componentWillUnmount() {
     window.removeEventListener('resize', this.resize);
     this.stop();
+    this.audioContext?.close();
   }
 
   getVideoRatio() {
@@ -307,6 +346,7 @@ class Player extends Component {
 
     return (
       <div className={`${style.playerContainer} ${frameIndex === false ? style.live : ''}`}>
+        {this.state.audioError && <p role="alert">{this.state.audioError}</p>}
         <div className={style.container} ref={this.dom.container} style={{ width: `${width}px`, height: `${height}px`, opacity: ready ? 1 : 0 }}>
           <PreviewStream
             ref={this.dom.previewStream}
@@ -349,6 +389,7 @@ class Player extends Component {
 }
 
 Player.propTypes = {
+  soundtrack: PropTypes.object,
   blendMode: PropTypes.any.isRequired,
   onionValue: PropTypes.any.isRequired,
   ratioLayerOpacity: PropTypes.number.isRequired,

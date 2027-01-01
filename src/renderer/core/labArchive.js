@@ -1,3 +1,4 @@
+import { validateSoundtrack } from '@common/audio';
 import JSZip from 'jszip';
 
 const filenames = (value, result = new Set()) => {
@@ -16,6 +17,7 @@ const frameLinks = (value, result = new Map()) => {
 
 export const makeArchive = async (id) => {
   const data = await window.EA('GET_PROJECT', { project_id: id });
+  for (const scene of data.project.scenes) validateSoundtrack(scene.soundtrack);
   const zip = new JSZip();
   zip.file('project.json', JSON.stringify({ format: 'eagle-household-1', project: data.project }));
   const links = frameLinks(data.project);
@@ -36,6 +38,7 @@ export const restoreArchive = async (file) => {
   if (!metadata) throw new Error('Missing project.json');
   const data = JSON.parse(await metadata.async('string'));
   if (data.format !== 'eagle-household-1' || !Array.isArray(data.project?.scenes)) throw new Error('Unsupported project archive');
+  for (const scene of data.project.scenes) validateSoundtrack(scene.soundtrack);
   let bytes = 0;
   const buffers = new Map();
   for (const filename of filenames(data.project)) {

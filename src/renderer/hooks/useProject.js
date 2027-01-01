@@ -59,6 +59,14 @@ function useProject(options) {
     window.EA('SAVE_PROJECT', { project_id: projectId, data: cleanProjectData(projectData) });
   }, [projectData, projectId]);
 
+  const actionSetSoundtrack = useCallback((trackId, soundtrack) => {
+    setProjectData((old) => {
+      const next = structuredClone(old);
+      next.project.scenes[Number(trackId)].soundtrack = soundtrack;
+      return next;
+    });
+  }, []);
+
   // Action change FPS
   const actionChangeFPS = useCallback(async (trackId, fps = 1) => {
     if (Number(fps) > 0) {
@@ -411,6 +419,7 @@ function useProject(options) {
     canRedo,
     actions: {
       applyLabFrames: actionApplyLabFrames,
+      setSoundtrack: actionSetSoundtrack,
       changeFPS: actionChangeFPS,
       changeRatio: actionChangeRatio,
       applyHiddenFrameStatus: actionApplyHiddenFrameStatus,
