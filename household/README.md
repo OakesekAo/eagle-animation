@@ -114,3 +114,37 @@ Set `EAGLE_PLACEMENT_URL` for another URL and
 `EAGLE_PLACEMENT_ARTIFACTS` to retain screenshots, the portable ZIP, frame export
 and decoded movie image. Tests use generated nonmusical visual fixtures and a
 mobile-sized context; physical camera/phone acceptance remains separate.
+
+## Editable foreground image
+
+In **Effects & project files**, upload a **Foreground image** to add one editable
+image above the subject and legacy PNG overlay. Position controls move its
+centre; width and height are fractions of the full frame, adjusted independently.
+Rotation is clockwise in degrees. Horizontal/vertical flips and opacity work with
+transparent pixels. **Reset foreground transform** restores original proportions
+at half-frame fit, centred with full opacity. Remove clears the object.
+
+Preview changes are drafts until **Apply to this frame** or **Apply to all scene
+frames**. Applied state follows the same independent-frame, duplicate, hold and
+timeline undo/redo behavior as backgrounds. Exported frames and movies contain
+the applied foreground. The original uploaded bytes and editable transform
+survive reload, portable ZIP and shared snapshot restore. Legacy PNG overlays
+keep their stretched appearance.
+
+The additive `labEffects.composition` metadata has `version: 1` and one
+`foreground` containing an immutable image data URL plus normalized transforms.
+This is a single image object, without canvas drag handles, text or multiple
+layers; those remain later issues.
+
+Run the browser acceptance against an isolated server/store:
+
+```sh
+npm run build:web
+python household/serve-trial.py --port 8878 --store /path/to/test-snapshots
+python household/test-foreground-object.py
+```
+
+Use `EAGLE_FOREGROUND_URL`, `EAGLE_FOREGROUND_ARTIFACTS` and `EAGLE_FFMPEG` to
+configure the URL, evidence output and ffmpeg executable. The suite verifies
+editor pixels, transforms, duplicate independence, undo/redo, byte-preserving
+archives/shared snapshots, mobile layout, PNG export and decoded movie pixels.

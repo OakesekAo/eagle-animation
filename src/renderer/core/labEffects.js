@@ -68,5 +68,18 @@ export const renderEffects = async (source, settings, mask = null) => {
     ctx.drawImage(await loadImage(settings.overlay), 0, 0, canvas.width, canvas.height);
     ctx.globalAlpha = 1;
   }
+  const foreground = settings.composition?.version === 1 && settings.composition.foreground;
+  if (foreground?.asset) {
+    const asset = await loadImage(foreground.asset);
+    ctx.save();
+    ctx.globalAlpha = foreground.opacity;
+    ctx.translate(canvas.width * foreground.x, canvas.height * foreground.y);
+    ctx.rotate((foreground.rotation * Math.PI) / 180);
+    ctx.scale(foreground.flipX ? -1 : 1, foreground.flipY ? -1 : 1);
+    const width = canvas.width * foreground.width;
+    const height = canvas.height * foreground.height;
+    ctx.drawImage(asset, -width / 2, -height / 2, width, height);
+    ctx.restore();
+  }
   return canvas;
 };
