@@ -152,3 +152,20 @@ one-gesture undo and no-op redo preservation. It verifies reset-then-drag scoped
 overrides, independent duplicates, timeline undo, reload, separate ZIP/shared
 restoration, explicit mask retention, PNG equality and decoded movie pixels.
 Browser touch emulation does not replace physical phone/camera acceptance in #19.
+
+
+## Accepted workspace redesign
+
+The user selected prototype layout A and authorized production implementation.
+See [workspace decisions](editor-workspace-redesign.md). New issues are native
+children of #1 with native blockers:
+
+- #27: fixed canvas, layer rail, contextual tools and mobile drawer (active).
+- #28: unified draft undo and independent settings clipboard (blocked by #27).
+- #29: durable drafts, honest save state and bounded revisions (blocked by #27).
+- #30: named shots and explicit group key/mask rules (blocked by #27 and #28).
+
+Text issue #8 additionally requires transparent backgrounds by default with
+an explicit filled-background option. The prototype does not implement durable
+saving or production editable text. Existing household release through #26
+remains the Tower baseline until the redesigned release passes its own gate.
