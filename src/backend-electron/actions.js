@@ -42,6 +42,15 @@ const computeProject = (data) => {
       ...picture,
       link: getPictureLink(copiedData._id, i, picture.filename),
       metaLink: getMetaPictureLink(copiedData._id, i, picture.filename),
+      ...(picture.labOriginal
+        ? {
+            labOriginal: {
+              ...picture.labOriginal,
+              link: getPictureLink(copiedData._id, i, picture.labOriginal.filename),
+              metaLink: getMetaPictureLink(copiedData._id, i, picture.labOriginal.filename),
+            },
+          }
+        : {}),
       ...(picture?.masking
         ? {
             masking: {

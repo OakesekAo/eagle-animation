@@ -45,7 +45,22 @@ export const renderEffects = async (source, settings, mask = null) => {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = settings.backgroundColor || '#202030';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  if (settings.background) ctx.drawImage(await loadImage(settings.background), 0, 0, canvas.width, canvas.height);
+  if (settings.background) {
+    const background = await loadImage(settings.background);
+    let width = canvas.width;
+    let height = canvas.height;
+    if (settings.backgroundSizing === 'fit' || settings.backgroundSizing === 'fill') {
+      const scale = (settings.backgroundSizing === 'fit' ? Math.min : Math.max)(canvas.width / background.naturalWidth, canvas.height / background.naturalHeight);
+      width = background.naturalWidth * scale;
+      height = background.naturalHeight * scale;
+    }
+    const zoom = Math.min(4, Math.max(0.1, Number(settings.backgroundZoom) || 1));
+    width *= zoom;
+    height *= zoom;
+    const x = Math.min(1, Math.max(0, Number(settings.backgroundX ?? 0.5)));
+    const y = Math.min(1, Math.max(0, Number(settings.backgroundY ?? 0.5)));
+    ctx.drawImage(background, (canvas.width - width) * x, (canvas.height - height) * y, width, height);
+  }
   ctx.drawImage(subject, 0, 0);
   subject.close();
   if (settings.overlay) {

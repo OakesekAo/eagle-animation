@@ -40,7 +40,7 @@ export const restoreArchive = async (file) => {
   if (data.format !== 'eagle-household-1' || !Array.isArray(data.project?.scenes)) throw new Error('Unsupported project archive');
   for (const scene of data.project.scenes) validateSoundtrack(scene.soundtrack);
   let bytes = 0;
-  const remapped = new Map();
+  const buffers = new Map();
   for (const filename of filenames(data.project)) {
     const entry = zip.file(`images/${filename}`);
     if (!entry) throw new Error(`Missing image: ${filename}`);
@@ -49,18 +49,25 @@ export const restoreArchive = async (file) => {
     if (bytes > 256 * 1024 * 1024) throw new Error('Expanded project exceeds 256 MB');
     const extension = filename.split('.').pop();
     if (!['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif'].includes(extension)) throw new Error('Unsupported image format');
-    remapped.set(filename, await window.EA('SAVE_PICTURE', { buffer, extension }));
+    buffers.set(filename, { buffer, extension });
   }
-  const rewrite = (value) => {
+  const rewrite = (value, remapped) => {
     if (!value || typeof value !== 'object') return;
     if (value.filename) {
       const replacement = remapped.get(value.filename);
       Object.assign(value, { filename: replacement.filename, link: replacement.link, metaLink: replacement.metaLink });
     }
-    for (const child of Object.values(value)) rewrite(child);
+    for (const child of Object.values(value)) rewrite(child, remapped);
   };
-  rewrite(data.project);
   const created = await window.EA('NEW_PROJECT', { title: `${data.project.title || 'Project'} (restored)` });
+  for (let track = 0; track < data.project.scenes.length; track++) {
+    const scene = data.project.scenes[track];
+    const remapped = new Map();
+    for (const filename of filenames(scene)) {
+      remapped.set(filename, await window.EA('SAVE_PICTURE', { project_id: created.id, track_id: track, ...buffers.get(filename) }));
+    }
+    rewrite(scene, remapped);
+  }
   data.project.title = `${data.project.title || 'Project'} (restored)`;
   await window.EA('SAVE_PROJECT', { project_id: created.id, data: { project: data.project } });
   return created.id;

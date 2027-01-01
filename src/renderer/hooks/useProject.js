@@ -13,6 +13,10 @@ function cleanProjectData(data) {
     for (const picture of scene.pictures) {
       delete picture.link;
       delete picture.metaLink;
+      if (picture.labOriginal) {
+        delete picture.labOriginal.link;
+        delete picture.labOriginal.metaLink;
+      }
       for (const layer of ['background', 'foreground', 'transparent']) {
         if (picture.masking?.[layer]) {
           delete picture.masking[layer].link;
@@ -131,7 +135,7 @@ function useProject(options) {
           if (`${p.id}` !== `${frameId}`) {
             return [...acc, p];
           } else {
-            return [...acc, p, { ...p, id: newId }];
+            return [...acc, p, { ...structuredClone(p), id: newId }];
           }
         }, []);
       }
@@ -380,10 +384,19 @@ function useProject(options) {
     setProjectData((oldData) => {
       const next = structuredClone(oldData);
       const scene = next.project.scenes[Number(trackId)];
-      scene.labEffects = settings;
       scene.pictures = scene.pictures.map((picture) => {
         const item = replacements.find((replacement) => replacement.id === picture.id);
-        return item ? { ...picture, filename: item.saved.filename, link: item.saved.link, metaLink: item.saved.metaLink, labOriginal: item.original, labMask: item.mask } : picture;
+        return item
+          ? {
+              ...picture,
+              filename: item.saved.filename,
+              link: item.saved.link,
+              metaLink: item.saved.metaLink,
+              labOriginal: structuredClone(item.original),
+              labMask: item.mask,
+              labEffects: structuredClone(settings),
+            }
+          : picture;
       });
       return next;
     });

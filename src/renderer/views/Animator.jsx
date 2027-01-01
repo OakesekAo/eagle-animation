@@ -793,6 +793,7 @@ const Animator = ({ t }) => {
           <Window isOpened={activeWindow === 'lab-effects'} onClose={() => setActiveWindow(null)} isFullScreen={true}>
             {activeWindow === 'lab-effects' && (
               <LabEffects
+                key={`${id}/${track}/${currentFrame?.id || pictures[0]?.id || 'empty'}`}
                 id={id}
                 track={track}
                 project={project}

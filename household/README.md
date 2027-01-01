@@ -13,6 +13,11 @@ It retains Eagle Animation's GPL-3.0 license and attribution.
 - `upstream`: https://github.com/brick-a-brack/eagle-animation.git
 - `origin`: https://github.com/OakesekAo/eagle-animation.git
 
+Feature delivery follows [the integrated editor spec](../docs/specs/integrated-editor.md)
+and [the issue plan](../docs/plans/integrated-editor.md). Each implementation
+starts from one issue in a fresh context and targets this fork's `household`
+branch after behavior tests and separate standards/spec review.
+
 Update deliberately:
 
 ```sh
@@ -78,3 +83,34 @@ python household/test-server.py
 App source retains the deployed pixels and behavior. Moving it into this fork
 does not change the running installation. Feature releases require separate
 build, acceptance and deployment steps.
+
+
+## Background placement
+
+In **Effects & project files**, choose a background and select **Stretch**
+(legacy appearance), **Fit** (contain with background-colour margins), or
+**Fill** (cover with cropping). Zoom scales that result; horizontal/vertical
+position chooses its alignment from 0 (left/top) to 1 (right/bottom).
+**Reset background placement** restores centred placement and 1x zoom while
+retaining your sizing choice.
+
+**Apply to this frame** saves an independent set of applied effects. **Apply to
+all scene frames** copies the selected settings to existing frames while keeping
+each frame's own mask and original image. Untouched scene defaults remain
+unchanged. Duplicates copy the applied state independently; holds repeat it.
+Changes support timeline undo/redo and survive reload, portable ZIP and shared
+snapshot restore. Normal frame/movie exports use the applied composite.
+
+Browser acceptance uses Python Pillow, Playwright with Edge, and ffmpeg on PATH
+(or `EAGLE_FFMPEG`). Build, serve the production app, then run in another terminal:
+
+```sh
+npm run build:web
+python household/serve-trial.py --port 8876 --store /path/to/test-snapshots
+python household/test-background-placement.py
+```
+
+Set `EAGLE_PLACEMENT_URL` for another URL and
+`EAGLE_PLACEMENT_ARTIFACTS` to retain screenshots, the portable ZIP, frame export
+and decoded movie image. Tests use generated nonmusical visual fixtures and a
+mobile-sized context; physical camera/phone acceptance remains separate.
