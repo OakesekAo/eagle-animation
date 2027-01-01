@@ -25,6 +25,12 @@
 The extension retains original images and masks while exporting raster
 composites. Applied frame settings contain independently editable ordered image
 layers above/below the subject; duplicates copy editable state independently.
-Scene/range scope, direct canvas handles, text and the asset shelf remain later
-increments. Soundtrack currently means one imported timed clip per scene.
+Scene/range objects use scene definitions and stable frame identities. A range
+freezes the inclusive endpoints' member IDs at Apply; insertion does not extend it,
+reordering carries membership, deletion removes only that frame, and holds keep
+one composition. Scene objects continue onto imported and captured frames.
+Frame overrides replace an entire object until reset; duplicates receive local,
+independent copies. Explicit shared-default edits change the definition; ordinary
+edits, deletion or Frame conversion affect the current frame. Direct canvas
+handles, text and the asset shelf remain later increments. Soundtrack currently means one imported timed clip per scene.
 See the integrated editor spec and ADR-0001 for the approved direction.

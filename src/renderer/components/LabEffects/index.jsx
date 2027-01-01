@@ -1,5 +1,6 @@
 import { makeArchive, restoreArchive } from '@core/labArchive';
 import { canvasBlob, loadImage, renderEffects } from '@core/labEffects';
+import { applyScopedSettings, resolvedSettings } from '@core/labScopes';
 import { useEffect, useRef, useState } from 'react';
 
 import Layers from './Layers';
@@ -42,7 +43,7 @@ const download = (blob, name) => {
 export default function LabEffects({ id, track, project, currentFrame, actions, onRestored, onClose }) {
   const scene = project.scenes[track];
   const frame = currentFrame || scene.pictures.find((p) => !p.deleted);
-  const [settings, setSettings] = useState(() => structuredClone({ ...defaults, ...(frame?.labEffects || scene.labEffects) }));
+  const [settings, setSettings] = useState(() => structuredClone({ ...defaults, ...(frame ? resolvedSettings(scene, frame) : scene.labEffects) }));
   const [mask, setMask] = useState(frame?.labMask || null);
   const [status, setStatus] = useState('');
   const [missing, setMissing] = useState([]);
@@ -173,18 +174,20 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
     lastPoint.current = null;
   };
   const apply = async (all) => {
-    const frames = all ? scene.pictures.filter((p) => !p.deleted) : [frame];
+    const planned = applyScopedSettings(scene, frame, settings, all);
+    const frames = planned.scopedLayers?.length || scene.scopedLayers?.length ? planned.pictures.filter((p) => !p.deleted) : all ? planned.pictures.filter((p) => !p.deleted) : [planned.pictures.find((p) => p.id === frame.id)];
     const replacements = [];
     for (let i = 0; i < frames.length; i++) {
       const picture = frames[i];
       const pictureMask = picture.id === frame.id ? mask : picture.labMask;
-      const canvas = await renderEffects(picture.labOriginal?.link || picture.link, settings, pictureMask);
+      const canvas = await renderEffects(picture.labOriginal?.link || picture.link, { ...defaults, ...resolvedSettings(planned, picture) }, pictureMask);
       const blob = await canvasBlob(canvas);
       const saved = await window.EA('SAVE_PICTURE', { project_id: id, track_id: Number(track), buffer: new Uint8Array(await blob.arrayBuffer()), extension: 'png' });
-      replacements.push({ id: picture.id, saved, original: picture.labOriginal || { filename: picture.filename, link: picture.link, metaLink: picture.metaLink }, mask: pictureMask });
+      replacements.push({ id: picture.id, saved, original: picture.labOriginal || { filename: picture.filename, link: picture.link, metaLink: picture.metaLink }, mask: pictureMask, settings: picture.labEffects, overrides: picture.labLayerOverrides });
       setStatus(`Rendering ${i + 1}/${frames.length}`);
     }
-    actions.applyLabFrames(track, replacements, settings);
+    actions.applyLabFrames(track, replacements, settings, planned.scopedLayers);
+    setSettings({ ...defaults, ...resolvedSettings(planned, planned.pictures.find((picture) => picture.id === frame.id)) });
     setStatus('Applied. These pixels are included in normal image and movie exports. Undo is available in the timeline.');
   };
   const listShared = async () => {
@@ -257,7 +260,7 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
           <input aria-label="Overlay opacity" type="range" min="0" max="1" step=".05" value={settings.overlayOpacity} onChange={(e) => change('overlayOpacity', Number(e.target.value))} />
         </label>
       </div>
-      <Layers composition={settings.composition} source={source} change={change} busy={busy} run={run} readFile={readFile} />
+      <Layers composition={settings.composition} source={source} change={change} busy={busy} run={run} readFile={readFile} frames={scene.pictures.filter((p) => !p.deleted)} frameId={frame?.id} scopedLayers={scene.scopedLayers} />
       {missing.map((message) => (
         <p key={message} role="alert">
           {message}
