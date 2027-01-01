@@ -2,6 +2,8 @@ import { makeArchive, restoreArchive } from '@core/labArchive';
 import { canvasBlob, loadImage, renderEffects } from '@core/labEffects';
 import { useEffect, useRef, useState } from 'react';
 
+import Layers from './Layers';
+
 import * as style from './style.module.css';
 
 const defaults = {
@@ -43,6 +45,7 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
   const [settings, setSettings] = useState(() => structuredClone({ ...defaults, ...(frame?.labEffects || scene.labEffects) }));
   const [mask, setMask] = useState(frame?.labMask || null);
   const [status, setStatus] = useState('');
+  const [missing, setMissing] = useState([]);
   const [busy, setBusy] = useState(false);
   const [brush, setBrush] = useState(35);
   const [restore, setRestore] = useState(false);
@@ -96,10 +99,12 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
 
   useEffect(() => {
     let cancelled = false;
+    const warnings = [];
     if (source)
-      renderEffects(source, settings, mask)
+      renderEffects(source, settings, mask, (message) => warnings.push(message))
         .then((canvas) => {
           if (cancelled || !preview.current) return;
+          setMissing(warnings);
           const target = preview.current;
           target.width = canvas.width;
           target.height = canvas.height;
@@ -192,8 +197,8 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
       <h2>Effects & project files · trial</h2>
       <p>
         Green screen removes the chosen colour. Add a background and a transparent PNG graphic; both appear in the exported movie. Paint on the preview to hide parts of this frame. Background images
-        can fit, fill or stretch; legacy PNG overlays stretch to the frame size. Add one editable foreground image for placement, resizing, rotation and flips. Position is the image centre, from
-        left/top (0) to right/bottom (1); width and height are fractions of the frame. Changes take effect after Apply.
+        can fit, fill or stretch; legacy PNG overlays stretch to the frame size. Add editable image layers above or below the subject for placement, resizing, rotation and flips. Position is the image
+        centre, from left/top (0) to right/bottom (1); width and height are fractions of the frame. Changes take effect after Apply.
       </p>
       <div className={style.controls}>
         <label>
@@ -252,54 +257,64 @@ export default function LabEffects({ id, track, project, currentFrame, actions, 
           <input aria-label="Overlay opacity" type="range" min="0" max="1" step=".05" value={settings.overlayOpacity} onChange={(e) => change('overlayOpacity', Number(e.target.value))} />
         </label>
       </div>
-      <h3>Editable foreground object</h3>
-      <p>Original image pixels are retained. Reset centres the image at half-frame fit with its original proportions. Apply to one frame for independent edits, or to all scene frames.</p>
-      <div className={style.controls}>
-        <label>
-          Foreground image
-          <input
-            aria-label="Foreground image"
-            type="file"
-            accept="image/*"
-            disabled={busy || !source}
-            onChange={(e) =>
-              run(async () => {
-                const asset = await readFile(e.target.files[0]);
-                if (asset) await resetForeground(asset);
-              })
-            }
-          />
-        </label>
-        {foreground && (
-          <>
-            {[
-              ['Horizontal position', 'Foreground horizontal position', 'x', 0, 1, 0.01],
-              ['Vertical position', 'Foreground vertical position', 'y', 0, 1, 0.01],
-              ['Width', 'Foreground width', 'width', 0.01, 2, 0.01],
-              ['Height', 'Foreground height', 'height', 0.01, 2, 0.01],
-              ['Rotation (degrees)', 'Foreground rotation', 'rotation', -180, 180, 1],
-              ['Opacity', 'Foreground opacity', 'opacity', 0, 1, 0.05],
-            ].map(([label, name, key, min, max, step]) => (
-              <label key={key}>
-                {label}: {Number(foreground[key]).toFixed(key === 'rotation' ? 0 : 2)}
-                <input aria-label={name} type="range" min={min} max={max} step={step} value={foreground[key]} onChange={(e) => changeForeground(key, Number(e.target.value))} />
-              </label>
-            ))}
+      <Layers composition={settings.composition} source={source} change={change} busy={busy} run={run} readFile={readFile} />
+      {missing.map((message) => (
+        <p key={message} role="alert">
+          {message}
+        </p>
+      ))}
+      {settings.composition?.version !== 2 && (
+        <>
+          <h3>Editable foreground object</h3>
+          <p>Original image pixels are retained. Reset centres the image at half-frame fit with its original proportions. Apply to one frame for independent edits, or to all scene frames.</p>
+          <div className={style.controls}>
             <label>
-              <input aria-label="Flip foreground horizontally" type="checkbox" checked={foreground.flipX} onChange={(e) => changeForeground('flipX', e.target.checked)} />
-              Flip horizontally
+              Foreground image
+              <input
+                aria-label="Foreground image"
+                type="file"
+                accept="image/*"
+                disabled={busy || !source}
+                onChange={(e) =>
+                  run(async () => {
+                    const asset = await readFile(e.target.files[0]);
+                    if (asset) await resetForeground(asset);
+                  })
+                }
+              />
             </label>
-            <label>
-              <input aria-label="Flip foreground vertically" type="checkbox" checked={foreground.flipY} onChange={(e) => changeForeground('flipY', e.target.checked)} />
-              Flip vertically
-            </label>
-            <button disabled={busy} onClick={() => run(() => resetForeground(foreground.asset))}>
-              Reset foreground transform
-            </button>
-            <button onClick={() => change('composition', null)}>Remove foreground object</button>
-          </>
-        )}
-      </div>
+            {foreground && (
+              <>
+                {[
+                  ['Horizontal position', 'Foreground horizontal position', 'x', 0, 1, 0.01],
+                  ['Vertical position', 'Foreground vertical position', 'y', 0, 1, 0.01],
+                  ['Width', 'Foreground width', 'width', 0.01, 2, 0.01],
+                  ['Height', 'Foreground height', 'height', 0.01, 2, 0.01],
+                  ['Rotation (degrees)', 'Foreground rotation', 'rotation', -180, 180, 1],
+                  ['Opacity', 'Foreground opacity', 'opacity', 0, 1, 0.05],
+                ].map(([label, name, key, min, max, step]) => (
+                  <label key={key}>
+                    {label}: {Number(foreground[key]).toFixed(key === 'rotation' ? 0 : 2)}
+                    <input aria-label={name} type="range" min={min} max={max} step={step} value={foreground[key]} onChange={(e) => changeForeground(key, Number(e.target.value))} />
+                  </label>
+                ))}
+                <label>
+                  <input aria-label="Flip foreground horizontally" type="checkbox" checked={foreground.flipX} onChange={(e) => changeForeground('flipX', e.target.checked)} />
+                  Flip horizontally
+                </label>
+                <label>
+                  <input aria-label="Flip foreground vertically" type="checkbox" checked={foreground.flipY} onChange={(e) => changeForeground('flipY', e.target.checked)} />
+                  Flip vertically
+                </label>
+                <button disabled={busy} onClick={() => run(() => resetForeground(foreground.asset))}>
+                  Reset foreground transform
+                </button>
+                <button onClick={() => change('composition', null)}>Remove foreground object</button>
+              </>
+            )}
+          </div>
+        </>
+      )}
       {source && (
         <canvas
           aria-label="Effects preview and manual mask"
