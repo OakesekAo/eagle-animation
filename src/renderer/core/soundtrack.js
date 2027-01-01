@@ -7,7 +7,7 @@ export async function importSoundtrack(file) {
     const decoded = await context.decodeAudioData(await file.arrayBuffer()).catch(() => {
       throw new Error('Unsupported or damaged audio. Try WAV, MP3, or AAC.');
     });
-    if (decoded.duration > AUDIO_SECONDS || decoded.numberOfChannels > 2 || decoded.sampleRate > 96000) throw new Error('Audio must be at most 120 seconds, mono/stereo, and 96 kHz.');
+    if (decoded.duration > AUDIO_SECONDS || decoded.numberOfChannels > 2) throw new Error('Audio must be at most 120 seconds and mono/stereo.');
     const render = new OfflineAudioContext(2, Math.ceil(decoded.duration * AUDIO_RATE), AUDIO_RATE);
     const source = render.createBufferSource();
     source.buffer = decoded;
