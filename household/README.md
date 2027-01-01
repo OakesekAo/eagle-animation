@@ -13,6 +13,11 @@ It retains Eagle Animation's GPL-3.0 license and attribution.
 - `upstream`: https://github.com/brick-a-brack/eagle-animation.git
 - `origin`: https://github.com/OakesekAo/eagle-animation.git
 
+Feature delivery follows [the integrated editor spec](../docs/specs/integrated-editor.md)
+and [the issue plan](../docs/plans/integrated-editor.md). Each implementation
+starts from one issue in a fresh context and targets this fork's `household`
+branch after behavior tests and separate standards/spec review.
+
 Update deliberately:
 
 ```sh

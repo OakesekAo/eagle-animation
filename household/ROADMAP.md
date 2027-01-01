@@ -1,7 +1,10 @@
 # Integrated editor roadmap
 
-Status: accepted product direction, pending implementation. All editing remains
-inside Eagle. This document does not claim these features are already shipped.
+Status: accepted product direction, implementation in progress. All editing
+remains inside Eagle. See [the spec](../docs/specs/integrated-editor.md) and
+[the issue plan](../docs/plans/integrated-editor.md) for requirements and delivery
+dependencies. GitHub issues track completion; this roadmap does not claim
+planned features are already shipped.
 
 ## 1. Editable composition and frame persistence
 
