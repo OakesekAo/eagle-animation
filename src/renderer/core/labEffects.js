@@ -1,5 +1,7 @@
 // Household trial extension. Composite pixels once, then use Eagle's normal
 // timeline and exporters so preview and exported frames share the same result.
+import { imageLayers } from './labLayers';
+
 export const loadImage = async (src) => {
   const image = new Image();
   image.src = src;
@@ -12,12 +14,35 @@ export const canvasBlob = (canvas) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not encode image'))), 'image/png');
   });
 
-export const renderEffects = async (source, settings, mask = null) => {
+export const renderEffects = async (source, settings, mask = null, onMissing = null) => {
   const image = await loadImage(source);
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const drawLayers = async (position) => {
+    for (const layer of imageLayers(settings.composition).filter((item) => item.position === position && item.visible !== false)) {
+      let asset;
+      try {
+        if (!layer.asset) throw new Error('Missing asset');
+        asset = await loadImage(layer.asset);
+      } catch {
+        const message = `Missing image: ${layer.name}. Replace, hide or delete this layer.`;
+        if (!onMissing) throw new Error(message);
+        onMissing(message);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = layer.opacity;
+      ctx.translate(canvas.width * layer.x, canvas.height * layer.y);
+      ctx.rotate((layer.rotation * Math.PI) / 180);
+      ctx.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1);
+      const width = canvas.width * layer.width;
+      const height = canvas.height * layer.height;
+      ctx.drawImage(asset, -width / 2, -height / 2, width, height);
+      ctx.restore();
+    }
+  };
   ctx.drawImage(image, 0, 0);
   if (settings.keyEnabled) {
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -61,25 +86,17 @@ export const renderEffects = async (source, settings, mask = null) => {
     const y = Math.min(1, Math.max(0, Number(settings.backgroundY ?? 0.5)));
     ctx.drawImage(background, (canvas.width - width) * x, (canvas.height - height) * y, width, height);
   }
-  ctx.drawImage(subject, 0, 0);
-  subject.close();
+  try {
+    await drawLayers('underlay');
+    ctx.drawImage(subject, 0, 0);
+  } finally {
+    subject.close();
+  }
   if (settings.overlay) {
     ctx.globalAlpha = Number(settings.overlayOpacity ?? 1);
     ctx.drawImage(await loadImage(settings.overlay), 0, 0, canvas.width, canvas.height);
     ctx.globalAlpha = 1;
   }
-  const foreground = settings.composition?.version === 1 && settings.composition.foreground;
-  if (foreground?.asset) {
-    const asset = await loadImage(foreground.asset);
-    ctx.save();
-    ctx.globalAlpha = foreground.opacity;
-    ctx.translate(canvas.width * foreground.x, canvas.height * foreground.y);
-    ctx.rotate((foreground.rotation * Math.PI) / 180);
-    ctx.scale(foreground.flipX ? -1 : 1, foreground.flipY ? -1 : 1);
-    const width = canvas.width * foreground.width;
-    const height = canvas.height * foreground.height;
-    ctx.drawImage(asset, -width / 2, -height / 2, width, height);
-    ctx.restore();
-  }
+  await drawLayers('overlay');
   return canvas;
 };

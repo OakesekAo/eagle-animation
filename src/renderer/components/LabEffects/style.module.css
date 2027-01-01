@@ -1,57 +1,86 @@
 .panel {
-  padding: 18px;
   color: #eef;
-  max-width: 960px;
   margin: auto;
+  max-width: 960px;
+  padding: 18px;
 }
+
 .panel h2 {
   margin: 0 0 12px;
 }
+
 .panel p {
-  margin: 10px 0;
   line-height: 1.5;
+  margin: 10px 0;
 }
+
 .controls {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  align-items: center;
   margin: 12px 0;
 }
+
 .controls label {
-  display: flex;
-  gap: 6px;
   align-items: center;
+  display: flex;
   flex-wrap: wrap;
+  gap: 6px;
 }
+
 .controls input[type='file'] {
   max-width: 225px;
 }
+
 .panel button {
   background: #334366;
-  color: white;
   border: 1px solid #789;
   border-radius: 6px;
-  padding: 9px 12px;
+  color: white;
   cursor: pointer;
+  padding: 9px 12px;
 }
+
+.panel li button {
+  max-width: 100%;
+  text-align: left;
+}
+
 .panel button:disabled {
-  opacity: 0.5;
   cursor: wait;
+  opacity: 0.5;
 }
+
+.panel button[aria-pressed='true'] {
+  background: #506e9b;
+  outline: 2px solid #cde;
+}
+
+.panel ol {
+  padding-left: 24px;
+}
+
+.panel li {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+
 .preview {
+  background: #111;
   display: block;
-  width: 100%;
   height: auto;
   touch-action: none;
-  background: #111;
+  width: 100%;
 }
+
 .status {
-  min-height: 24px;
   color: #ffe19a;
+  min-height: 24px;
 }
+
 .shared {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
+  gap: 8px;
 }

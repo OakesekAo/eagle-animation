@@ -55,9 +55,10 @@ while rejecting a cross-origin request; rerunning the unchanged suite passed.
 ESLint excluded the repository's existing Prettier formatting baseline through
 a command-line override; no lint configuration was weakened.
 
-Next available work includes #4 (multiple visual layers), #10/#11 (finer keying
-and masks) and #14 (multitrack waveform editing). The single foreground object
-uses labeled controls; direct manipulation handles belong to #6. The soundtrack
+Next available work includes #5 (layer scopes), #6 (direct manipulation),
+#7/#8 (artwork and text), #10/#11 (finer keying and masks) and #14 (multitrack
+waveform editing). Layer objects use labeled controls; direct manipulation
+handles belong to #6. The soundtrack
 supports one imported clip per scene; microphone recording, mixing and ducking
 remain in their linked follow-on issues.
 
@@ -82,3 +83,14 @@ browser sample-rate normalization rather than an unenforced source-rate limit.
 Physical-device and representative real-footage acceptance remains #19.
 Localization of household controls and consolidation of codec configuration
 remain nonblocking maintenance follow-ups.
+
+## Multiple-layer increment
+
+Issue #4 adds ordered image layers above and below the captured subject,
+independent transforms/opacity, hide/lock/select, undoable reorder/delete and
+recoverable missing assets. Older version 1 foregrounds retain their appearance
+and upgrade only when edited. Applied stacks survive independent duplication,
+holds, reload, ZIP and shared restoration. The new suite checks four layers,
+crossing the subject, nonsquare rotation/flipping, exact PNG/preview equality
+and decoded movie pixels. Both review axes cleared the implementation.
+The release runner includes this suite with its own disposable snapshot shelf.

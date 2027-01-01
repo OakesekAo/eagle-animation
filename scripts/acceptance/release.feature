@@ -29,6 +29,17 @@ Feature: Portable household movie editing
     And WebCodecs, forced WASM fallback and native FFmpeg produce the same timing
     And reload, project ZIP and shared restoration preserve the audio and edits
 
+  @layers
+  Scenario: Multiple layers remain independent and portable
+    Given two image layers above and two below the subject
+    When I transform, reorder, hide, lock and delete layers
+    Then each layer retains its independent placement and opacity
+    And undo and redo restore stack order and pixels
+    And duplicates, holds, reload and another browser retain the editable stack
+    And PNG pixels equal preview pixels and decoded movie pixels agree
+    And a missing visible image blocks Apply with a recoverable named warning
+    And older foreground objects retain their appearance when upgraded
+
   @audio
   Scenario: Bad audio does not destroy a valid soundtrack
     Given a saved valid soundtrack

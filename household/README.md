@@ -164,7 +164,7 @@ python scripts/acceptance/release.py
 
 The runner creates a separate companion server and disposable snapshot store for
 each suite, retaining logs, archives and decoded exports in `.tmp-release-results`.
-It covers background placement, foreground transforms, native browser audio,
+It covers background placement, foreground transforms, multiple layers, native browser audio,
 forced WASM audio fallback and hidden-frame playback. The audio suite also
 checks the native FFmpeg argument path. Use `--suite audio` or another suite name
 for one regression, and `--artifacts /path/to/evidence` to retain release evidence.

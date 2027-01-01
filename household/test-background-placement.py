@@ -116,6 +116,7 @@ with tempfile.TemporaryDirectory(prefix="eagle-placement-") as temporary, sync_p
     wait_pixels(canvas, [[20, 20]], [[32, 32, 48, 255]])
     print("PASS: applying frame overrides preserves untouched defaults and prior frame settings", flush=True)
     wait_pixels(canvas, [[100, 240]], [[255, 170, 0, 255]])
+    canvas.scroll_into_view_if_needed()
     box = canvas.bounding_box()
     page.mouse.click(box["x"] + 100 / 640 * box["width"], box["y"] + 240 / 480 * box["height"])
     wait_pixels(canvas, [[100, 240]], [[255, 0, 0, 255]])
