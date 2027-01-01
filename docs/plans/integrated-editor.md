@@ -94,3 +94,28 @@ holds, reload, ZIP and shared restoration. The new suite checks four layers,
 crossing the subject, nonsquare rotation/flipping, exact PNG/preview equality
 and decoded movie pixels. Both review axes cleared the implementation.
 The release runner includes this suite with its own disposable snapshot shelf.
+
+
+## Layer scope increment
+
+Issue #5 adds explicit Frame, Frame range and Scene object scopes. Inclusive
+range endpoints are resolved to fixed frame identities at Apply. New inserted
+frames stay outside that range; reorder follows member identities, deleted
+endpoints do not expand it, and holds retain a single composition. The range
+controls retain a deleted-boundary label until the default is explicitly reset.
+Editing a default's image or transform keeps that fixed membership, including
+after endpoint deletion; changing the actual endpoints explicitly selects a new
+range.
+
+Scene objects continue onto imports and captures. Ordinary edits replace the
+whole object on one frame; Reset frame override rejoins the shared default.
+Locally removed instances can be restored from the effects panel. Edit scoped
+default is required to change shared scope, membership or values, or remove the
+shared object. Converting to Frame without that toggle detaches a local copy.
+Duplicates always receive independent editable local copies. Existing legacy
+foregrounds retain their stored version until a layer edit upgrades them.
+
+The `scopes` release suite exercises editor controls, rendered pixels, timeline
+identity, two-tick holds, exports and independent archive/shared restoration.
+Rendering completes before project state changes, so a failed Apply retains the
+saved project. Physical device/camera validation remains part of issue #19.

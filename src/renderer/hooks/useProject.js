@@ -1,5 +1,8 @@
 import { DEFAULT_FPS, MAX_FRAME_DUPLICATION } from '@config-web';
 import { mimeTypeToExtension } from '@core/frameTypes';
+import { canvasBlob, renderEffects } from '@core/labEffects';
+import { imageLayers } from '@core/labLayers';
+import { resolvedSettings } from '@core/labScopes';
 import { useCallback, useEffect, useState } from 'react';
 import { v4 } from 'uuid';
 
@@ -135,7 +138,13 @@ function useProject(options) {
           if (`${p.id}` !== `${frameId}`) {
             return [...acc, p];
           } else {
-            return [...acc, p, { ...structuredClone(p), id: newId }];
+            const duplicate = { ...structuredClone(p), id: newId };
+            const resolved = resolvedSettings(d.project.scenes[sceneId], p);
+            if (d.project.scenes[sceneId].scopedLayers?.length) {
+              duplicate.labEffects = { ...resolved, composition: { version: 2, layers: imageLayers(resolved.composition).map((layer) => ({ ...layer, id: v4(), scope: 'frame' })) } };
+              duplicate.labLayerOverrides = Object.fromEntries(d.project.scenes[sceneId].scopedLayers.map((layer) => [layer.id, null]));
+            }
+            return [...acc, p, duplicate];
           }
         }, []);
       }
@@ -345,7 +354,16 @@ function useProject(options) {
   const actionAddFrame = useCallback(
     async (trackId, frameBlob, beforeFrameId = false, backgroundBlob = null) => {
       const sceneId = Number(trackId);
-      const addedPicture = await actionSavePicture(trackId, frameBlob);
+      let addedPicture = await actionSavePicture(trackId, frameBlob);
+      const activeScene = projectData.project.scenes[sceneId];
+      let inherited = null;
+      if (activeScene.scopedLayers?.some((layer) => layer.scope === 'scene')) {
+        const original = structuredClone(addedPicture);
+        inherited = resolvedSettings(activeScene, { id: '', labEffects: {} });
+        const canvas = await renderEffects(original.link, inherited);
+        const blob = await canvasBlob(canvas);
+        addedPicture = { ...await actionSavePicture(trackId, { buffer: await blob.arrayBuffer(), type: blob.type }), labOriginal: original, labEffects: { composition: { version: 2, layers: [] } } };
+      }
       let backgroundPicture = null;
       if (backgroundBlob) {
         backgroundPicture = backgroundBlob;
@@ -376,14 +394,15 @@ function useProject(options) {
         return d;
       });
     },
-    [projectId, actionSavePicture]
+    [projectId, actionSavePicture, projectData]
   );
 
   // Action Undo
-  const actionApplyLabFrames = useCallback((trackId, replacements, settings) => {
+  const actionApplyLabFrames = useCallback((trackId, replacements, settings, scopedLayers) => {
     setProjectData((oldData) => {
       const next = structuredClone(oldData);
       const scene = next.project.scenes[Number(trackId)];
+      scene.scopedLayers = structuredClone(scopedLayers || []);
       scene.pictures = scene.pictures.map((picture) => {
         const item = replacements.find((replacement) => replacement.id === picture.id);
         return item
@@ -394,7 +413,8 @@ function useProject(options) {
               metaLink: item.saved.metaLink,
               labOriginal: structuredClone(item.original),
               labMask: item.mask,
-              labEffects: structuredClone(settings),
+              labEffects: structuredClone(item.settings || {}),
+              labLayerOverrides: structuredClone(item.overrides || {}),
             }
           : picture;
       });

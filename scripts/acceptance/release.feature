@@ -54,3 +54,19 @@ Feature: Portable household movie editing
     And hidden closing frames add no blank playback interval
     And resuming from a hidden frame skips immediately to the next visible frame
     And an all-hidden scene stays stopped
+
+
+  @scopes
+  Scenario: Objects retain explicit scope through timeline edits
+    Given a scene object, a frame-local object and an inclusive fixed frame range
+    When I import or capture another frame
+    Then only scene objects continue onto the new frame
+    And a frame override replaces that object's state independently until reset
+    And changing a shared default preserves independent overrides and duplicate copies
+    And moving a member retains its range object without including unrelated frames
+    And inserting frames, deleting endpoints and changing holds never expand range membership
+    And undo and redo restore the previous compositions and membership
+    And save/reload, ZIP and shared restoration retain editable scopes
+    And exported PNG and decoded movie pixels preserve scopes and hold duration
+    And resetting or restoring an object can be followed by further edits before Apply
+    And deleting a scoped default prevents its appearance in future captures

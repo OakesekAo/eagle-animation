@@ -4,14 +4,14 @@ import { useState } from 'react';
 
 import * as style from './style.module.css';
 
-export default function Layers({ composition, source, change, busy, run, readFile }) {
+export default function Layers({ composition, source, change, busy, run, readFile, frames, frameId, scopedLayers }) {
   const [selected, select] = useState(null);
   const [history, setHistory] = useState({ past: [], future: [] });
   const layers = imageLayers(composition);
   const layer = layers.find((item) => item.id === selected);
-  const save = (next) => {
+  const save = (next, removedScoped = composition?.removedScoped || []) => {
     setHistory((old) => ({ past: [...old.past, composition], future: [] }));
-    change('composition', { version: 2, layers: next });
+    change('composition', { ...composition, version: 2, layers: next, removedScoped });
   };
   const undo = () => {
     change('composition', history.past.at(-1));
@@ -21,14 +21,14 @@ export default function Layers({ composition, source, change, busy, run, readFil
     change('composition', history.future[0]);
     setHistory({ past: [...history.past, composition], future: history.future.slice(1) });
   };
-  const edit = (name, value) => save(layers.map((item) => (item.id === selected ? { ...item, [name]: value } : item)));
+  const edit = (name, value) => save(layers.map((item) => (item.id === selected ? { ...item, resetOverride: false, [name]: value } : item)));
   const stack = [...layers.filter((item) => item.position === 'underlay'), { id: 'subject' }, ...layers.filter((item) => item.position === 'overlay')];
   const index = stack.findIndex((item) => item.id === selected);
   const move = (offset) => {
     const next = [...stack];
     [next[index], next[index + offset]] = [next[index + offset], next[index]];
     const subject = next.findIndex((item) => item.id === 'subject');
-    save(next.flatMap((item, i) => (item.id === 'subject' ? [] : [{ ...item, position: i < subject ? 'underlay' : 'overlay' }])));
+    save(next.flatMap((item, i) => (item.id === 'subject' ? [] : [{ ...item, resetOverride: item.id === selected ? false : item.resetOverride, position: i < subject ? 'underlay' : 'overlay' }])));
   };
   const add = async (file, position) => {
     const asset = await readFile(file);
@@ -61,8 +61,10 @@ export default function Layers({ composition, source, change, busy, run, readFil
     <section aria-label="Image layers">
       <h3>Image layers</h3>
       <p>
-        Layers are listed from front to back around the captured subject. Select a layer to edit its own placement and opacity. Apply saves the stack to the frame. Undo layer edit restores edits here;
-        use timeline undo after applying.
+        Layers are listed from front to back around the captured subject. Select a layer to edit its own placement and opacity. Apply saves frame-local layers and overrides. Scene layers continue onto
+        new captures and imports. Changing a scoped layer to Frame makes a local copy here and hides its scoped instance on this frame; other frames retain the object. With Edit scoped default
+        selected, changing scope or deleting changes the shared object instead. Frame overrides replace the whole object until Reset frame override is applied. Undo layer edit restores edits here; use
+        timeline undo after applying.
       </p>
       <div className={style.controls}>
         {['underlay', 'overlay'].map((position) => (
@@ -78,6 +80,13 @@ export default function Layers({ composition, source, change, busy, run, readFil
           </label>
         ))}
       </div>
+      {(scopedLayers || [])
+        .filter((item) => (item.scope === 'scene' || item.frameIds.includes(frameId)) && !layers.some((layer) => layer.id === item.id && layer.scope === item.scope))
+        .map((item) => (
+          <button key={item.id} disabled={busy} onClick={() => save([...layers.filter((layer) => layer.id !== item.id), { ...item, resetOverride: true }])}>
+            Restore {item.name} on this frame
+          </button>
+        ))}
       <ol aria-label="Layer stack">
         {['overlay', 'subject', 'underlay'].map((position) =>
           position === 'subject' ? (
@@ -106,6 +115,65 @@ export default function Layers({ composition, source, change, busy, run, readFil
       </div>
       {layer && (
         <div className={style.controls}>
+          <label>
+            Layer scope
+            <select
+              aria-label="Layer scope"
+              value={layer.scope || 'frame'}
+              disabled={busy || layer.locked}
+              onChange={(event) => save(layers.map((item) => (item.id === selected ? { ...item, scope: event.target.value, rangeStart: frameId, rangeEnd: frameId } : item)))}
+            >
+              <option value="frame">Frame</option>
+              <option value="range" disabled={scopedLayers?.some((item) => item.id === layer.id && item.scope !== 'range') && !layer.editDefault}>
+                Frame range
+              </option>
+              <option value="scene" disabled={scopedLayers?.some((item) => item.id === layer.id && item.scope !== 'scene') && !layer.editDefault}>
+                Scene
+              </option>
+            </select>
+          </label>
+          {layer.scope === 'range' && (
+            <>
+              {['Start', 'End'].map((label) => (
+                <label key={label}>
+                  Range {label.toLowerCase()}
+                  <select
+                    aria-label={`Range ${label.toLowerCase()}`}
+                    value={layer[`range${label}`] || frameId}
+                    disabled={busy || layer.locked || (scopedLayers?.some((item) => item.id === layer.id) && !layer.editDefault)}
+                    onChange={(event) => edit(`range${label}`, event.target.value)}
+                  >
+                    {layer[`range${label}`] && !frames.some((picture) => picture.id === layer[`range${label}`]) && (
+                      <option value={layer[`range${label}`]}>Deleted boundary frame (membership retained)</option>
+                    )}
+                    {frames.map((picture, i) => (
+                      <option key={picture.id} value={picture.id}>
+                        Frame {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <p>
+                Inclusive endpoints select fixed frame identities when the scope is applied. Inserted frames do not join; reordered members keep the object, deleted members disappear, and holds keep
+                the same composition. To redefine membership, select Edit scoped default and apply new endpoints.
+              </p>
+            </>
+          )}
+          {layer.scope && layer.scope !== 'frame' && (
+            <label>
+              <input aria-label="Edit scoped default" type="checkbox" checked={!!layer.editDefault} disabled={busy || layer.locked} onChange={(event) => edit('editDefault', event.target.checked)} />
+              Edit scoped default (otherwise changes override the entire object on this frame only)
+            </label>
+          )}
+          {scopedLayers?.some((item) => item.id === layer.id) && (
+            <button
+              disabled={busy || layer.locked}
+              onClick={() => save(layers.map((item) => (item.id === selected ? { ...scopedLayers.find((definition) => definition.id === selected), resetOverride: true } : item)))}
+            >
+              Reset frame override
+            </button>
+          )}
           <label>
             Replace layer image
             <input
@@ -137,7 +205,15 @@ export default function Layers({ composition, source, change, busy, run, readFil
           <button disabled={busy || layer.locked || index === 0} onClick={() => move(-1)}>
             Move layer backward
           </button>
-          <button disabled={busy || layer.locked} onClick={() => save(layers.filter((item) => item.id !== selected))}>
+          <button
+            disabled={busy || layer.locked}
+            onClick={() =>
+              save(
+                layers.filter((item) => item.id !== selected),
+                layer.editDefault ? [...(composition?.removedScoped || []), selected] : composition?.removedScoped
+              )
+            }
+          >
             Delete layer
           </button>
           {[
