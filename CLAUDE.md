@@ -204,3 +204,22 @@ Both handlers receive `(event, data)` — `event` is the Electron IPC event on d
 - **FFmpeg args are shared.** Codec selection and bitrate logic lives in `src/common/ffmpeg.js`. Platform-specific execution (native vs WASM) is in `main/core/export.js` and `renderer/actions/ffmpeg.js`.
 - **Translations.** Keys are extracted by `i18next-scanner`. Run `npm run extract-strings` after adding new `t('key')` calls.
 - **Comments stay short.** One or two lines, `//` only — never `/* */` or JSDoc blocks. Explain why, not what; if it needs a paragraph, the code needs the rework instead.
+
+## Agent skills
+
+### Issue tracker
+
+Track household features in `OakesekAo/eagle-animation` GitHub Issues. External
+PRs are not a triage surface. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the standard five triage roles. A specified issue can still have unfinished
+blockers; select work only when its blockers are complete.
+See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Read the single-context `CONTEXT.md` and relevant `docs/adr/` decisions.
+See `docs/agents/domain.md`. The integrated editor spec is
+`docs/specs/integrated-editor.md`.
