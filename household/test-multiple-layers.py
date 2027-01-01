@@ -167,7 +167,7 @@ with tempfile.TemporaryDirectory(prefix="eagle-layers-fixtures-") as temporary, 
     mp.get_by_text("Skip", exact=True).click()
     effects(mp)
     mp.get_by_role("button", name="Browse shared projects", exact=True).click()
-    mp.locator('[class*="shared"] button').last.click()
+    mp.locator('[class*="shared"] button').first.click()
     effects(mp)
     pixels(mp, [[240, 240], [480, 240]], [YELLOW, [199, 8, 12, 255]])
     mp.get_by_label("Restore project ZIP", exact=True).set_input_files(str(archive))

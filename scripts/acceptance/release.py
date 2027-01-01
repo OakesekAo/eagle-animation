@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SUITES = {
     "background": ("household/test-background-placement.py", "EAGLE_PLACEMENT_URL", "EAGLE_PLACEMENT_ARTIFACTS"),
     "foreground": ("household/test-foreground-object.py", "EAGLE_FOREGROUND_URL", "EAGLE_FOREGROUND_ARTIFACTS"),
+    "layers": ("household/test-multiple-layers.py", "EAGLE_LAYERS_URL", "EAGLE_LAYERS_ARTIFACTS"),
     "audio": ("scripts/acceptance/audio.py", "EAGLE_AUDIO_URL", "EAGLE_AUDIO_RESULTS"),
     "audio-wasm": ("scripts/acceptance/audio.py", "EAGLE_AUDIO_URL", "EAGLE_AUDIO_RESULTS"),
     "playback": ("scripts/acceptance/playback.py", "EAGLE_PLAYBACK_URL", None),

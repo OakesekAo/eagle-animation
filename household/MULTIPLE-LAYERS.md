@@ -50,6 +50,8 @@ Replacing keeps the existing placement. Unlock first if needed.
 Build with `npm run build:web`, then serve this worktree with an isolated store.
 Restart the server with a fresh disposable `--store` directory between suites,
 because the older visual suites open the first shared snapshot on the shelf.
+Alternatively, `python scripts/acceptance/release.py` automatically isolates
+storage and includes this suite; use `--suite layers` for this feature alone.
 
 ```powershell
 python household/serve-trial.py --port 8884 --store C:/temp/eagle-layers-snapshots

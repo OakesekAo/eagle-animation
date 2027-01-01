@@ -22,6 +22,9 @@
 | Time-anchored clip | Audio whose start stays at a time unless ripple editing is requested |
 | Ripple edit | An explicit operation that also shifts later timed content |
 
-The current extension saves raster composites while retaining original images
-and masks. Its scene-level effect defaults do not yet provide an object editor.
+The extension retains original images and masks while exporting raster
+composites. Applied frame settings contain independently editable ordered image
+layers above/below the subject; duplicates copy editable state independently.
+Scene/range scope, direct canvas handles, text and the asset shelf remain later
+increments. Soundtrack currently means one imported timed clip per scene.
 See the integrated editor spec and ADR-0001 for the approved direction.
